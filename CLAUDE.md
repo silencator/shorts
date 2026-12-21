@@ -1,6 +1,12 @@
 # Shorts channel: house rules for every video
 
 These are the owner's standing rules. Apply them to every new Short without being asked again.
+**Read first, every new chat:** the owner's skill file is loaded below. Follow it together with these rules. Where they differ, these house rules win (60 fps not 30, the owner's own ElevenLabs voices, captions on).
+
+@skills/higgsfield-code-video-pipeline-v2-skill.md
+
+**The owner's routine:** they start a new chat, send the script and the voice files, and expect the video made with all of this, without re-explaining anything. Do it.
+
 The reference build is `ex-wedding/` ("My ex invited me to her wedding"): copy its pipeline, not its story.
 
 ## Format and delivery
