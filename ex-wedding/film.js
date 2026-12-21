@@ -6,7 +6,7 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { W, H, clamp, lerp, seg, smooth, easeInOut, halton, hash } from './lib.js';
+import { W, H, clamp, lerp, seg, smooth, easeInOut, backOut, halton, hash } from './lib.js';
 import { drawChar, CAST, CW, CH } from './characters.js';
 
 // fonts for captions
@@ -20,7 +20,7 @@ for (const [fam, w, file] of [['Montserrat', 900, 'montserrat/files/montserrat-l
 }
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const SHUTTER = 0.5 / 30;
+const SHUTTER = 0.5 / 60;   // 180-degree shutter at 60 fps
 
 // ---------- renderer ----------
 const stage = document.getElementById('stage');
@@ -28,7 +28,7 @@ const renderer = new THREE.WebGLRenderer({ canvas: stage, antialias: false, pres
 renderer.setPixelRatio(1); renderer.setSize(W, H, false);
 renderer.toneMapping = THREE.NoToneMapping; renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-const rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 });
+const rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: +(new URLSearchParams(location.search).get("msaa") ?? 4) });
 const accum = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthBuffer: false });
 
 const scene = new THREE.Scene();
@@ -65,7 +65,7 @@ add(new THREE.PlaneGeometry(14, 15.5), mat(0xffffff, 0.42, 0, { map: floorTex })
 
 // dance floor: dark glossy panel in front of the stage
 const danceMat = mat(0x1b1410, 0.16, 0.25);
-add(new THREE.BoxGeometry(5.4, 0.02, 3.6), danceMat, 0, 0.01, -4.3);
+add(new THREE.BoxGeometry(4.4, 0.02, 3.6), danceMat, -1.0, 0.01, -4.3);
 
 // walls: cream panels above dark wainscot, drawn into one texture per 3.5 m bay
 const wallTex = canvasTex(1024, 1344, (c, w, h) => {
@@ -159,7 +159,7 @@ const chairGeo = (() => {
 })();
 const tables = [];
 function table(x, z, seats = 8, skipFront = 0) { tables.push({ x, z, seats, skipFront }); }
-table(-4.4, -6.2); table(4.4, -6.2); table(-4.6, -1.6); table(3.6, -1.7, 8, 3); tables.at(-1).bare = true; table(-4.2, 2.6); table(4.3, 2.6); table(-1.9, 1.2);
+table(-4.4, -6.2); table(-4.6, -1.6); table(2.3, -5.0, 8, 3); tables.at(-1).bare = true; table(-4.2, 2.6); table(4.3, 2.6); table(-1.9, 1.2);
 const chairM = []; const cushionM = [];
 const clothGeo = new THREE.CylinderGeometry(0.92, 1.0, 0.76, 64, 1); { const p = clothGeo.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < 0) { const a = Math.atan2(p.getZ(i), p.getX(i)), r = 1 + 0.022 * Math.sin(a * 22); p.setX(i, p.getX(i) * r); p.setZ(i, p.getZ(i) * r); } clothGeo.computeVertexNormals(); }
 const clothMat = mat(0xf3eee6, 0.88), plateMat = mat(0xffffff, 0.3), glassMat = mat(0xdfeaf2, 0.05, 0.1, { transparent: true, opacity: 0.35 });
@@ -188,7 +188,7 @@ add(new THREE.BoxGeometry(5.6, 0.76, 0.85), clothMat, 0, 0.66, -7.6);
 for (let i = 0; i < 46; i++) { const x = -2.8 + 5.6 * i / 45; flowers.push([x, 0.98 + 0.06 * Math.sin(i), -7.17, 0.07 + 0.03 * hash(i + 300), flowerCols[Math.floor(hash(i + 400) * 6)]]); }
 for (let i = 0; i < 160; i++) { const a = Math.PI * i / 159, r = 1.75 + 0.12 * (hash(i + 500) - 0.5); flowers.push([Math.cos(a) * r, 0.3 + Math.sin(a) * r * 1.15, -8.95 + 0.1 * hash(i + 600), 0.09 + 0.05 * hash(i + 700), flowerCols[Math.floor(hash(i + 800) * 6)]]); }
 const sheerGeo = new THREE.PlaneGeometry(9, 4.3, 120, 1); { const p = sheerGeo.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, 0.09 * Math.sin(p.getX(i) * 9)); sheerGeo.computeVertexNormals(); }
-add(sheerGeo, mat(0xf6efe6, 0.9, 0, { emissive: new THREE.Color(0.10, 0.07, 0.04) }), 0, 2.3, -9.35, scene, false);
+add(sheerGeo, mat(0xf6efe6, 0.9, 0, { emissive: new THREE.Color(0.10, 0.07, 0.04) }), 0, 2.3, -9.35, scene, false).receiveShadow = true;
 const neonTex = canvasTex(1024, 256, (c, w, h) => { c.font = 'italic 700 130px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = '#ff6fb0'; c.shadowBlur = 30; c.fillStyle = '#ffd6ea'; c.fillText('Happily Ever After', w / 2, h / 2); });
 const neon = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.65), new THREE.MeshBasicMaterial({ map: neonTex, transparent: true, color: new THREE.Color(2.4, 2.0, 2.2), depthWrite: false })); neon.position.set(0, 3.55, -9.25); scene.add(neon);
 const flowerMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), mat(0xffffff, 0.8), flowers.length);
@@ -232,7 +232,7 @@ for (const id of Object.keys(CAST)) {
   const cv = Object.assign(document.createElement('canvas'), { width: CW, height: CH }), tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   const k = CAST[id].tall || 1, h = 1.55 * k;
-  const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.5, roughness: 1, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.22, side: THREE.DoubleSide });
+  const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.5, roughness: 1, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.16, side: THREE.DoubleSide });
   const g = new THREE.Group(); g.visible = false; scene.add(g);
   const plane = add(new THREE.PlaneGeometry(h / 2, h), m, 0, h / 2 - 0.045 * k, 0, g); plane.receiveShadow = false;
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.32), new THREE.MeshBasicMaterial({ map: contactTex, transparent: true, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.006; g.add(shadow);
@@ -242,74 +242,188 @@ for (const id of Object.keys(CAST)) {
 // ---------- lights ----------
 const hemi = new THREE.HemisphereLight(0xffd9b0, 0x2a1a10, 0.3); scene.add(hemi);
 const key = new THREE.SpotLight(0xffd2a0, 60, 30, 0.6, 0.55, 1.4); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.camera.near = 1; scene.add(key, key.target);
+// disco ball light: a spotlight that projects moving dots (a light cookie) onto everything, people included
+const cookieCv = Object.assign(document.createElement('canvas'), { width: 512, height: 512 }), cookieCtx = cookieCv.getContext('2d');
+const cookieTex = new THREE.CanvasTexture(cookieCv); cookieTex.colorSpace = THREE.SRGBColorSpace;
+function drawCookie(t) {
+  const c = cookieCtx; c.fillStyle = '#000'; c.fillRect(0, 0, 512, 512); const rot = t * 0.35;
+  for (let i = 0; i < 260; i++) {
+    const r = 250 * Math.sqrt(hash(i + 3)), a = hash(i + 9) * 6.283 + rot, x = 256 + Math.cos(a) * r, y = 256 + Math.sin(a) * r;
+    const g = c.createRadialGradient(x, y, 0, x, y, 9); const col = ['255,255,255', '255,120,220', '120,220,255', '255,220,140'][i % 4];
+    g.addColorStop(0, `rgba(${col},1)`); g.addColorStop(1, `rgba(${col},0)`); c.fillStyle = g; c.fillRect(x - 9, y - 9, 18, 18);
+  }
+  cookieTex.needsUpdate = true;
+}
+const ballLight = new THREE.SpotLight(0xffffff, 0, 16, 1.05, 0.2, 1.0); ballLight.map = cookieTex; ballLight.castShadow = true;
+ballLight.shadow.mapSize.set(1024, 1024); ballLight.shadow.bias = -0.0006; scene.add(ballLight, ballLight.target);
+const candleGlow = new THREE.PointLight(0xffa04a, 0, 3.2, 1.6); scene.add(candleGlow);
 const discoA = new THREE.SpotLight(0xff3fb4, 0, 18, 0.35, 0.6, 1.2), discoB = new THREE.SpotLight(0x3fb8ff, 0, 18, 0.35, 0.6, 1.2); scene.add(discoA, discoA.target, discoB, discoB.target);
 
-// ---------- shots ----------
-// Each shot: camera rail (a -> b), look, fov, focus point, aperture (lens radius in metres), key light, cast, caption.
-const exT = tables[3];
+// ---------- shots: the real timeline, cut to the voice (audio/timeline_words.json) ----------
+// Each shot starts at `at` (seconds) and runs until the next one. Any cast value (x, z, pose, y) may be a function (tl, t) => value,
+// where tl is the time since the shot started and t the film time.
+const WORDS = await (await fetch('./audio/timeline_words.json')).json();      // [word, start, end, 'n'|'b']
+const exT = tables[2];
 const seatAt = (T, ang, r = 1.22) => [T.x + Math.sin(ang * Math.PI / 180) * r, T.z - Math.cos(ang * Math.PI / 180) * r];
+const speaking = (t) => WORDS.some((w) => t >= w[1] - 0.02 && t <= w[2] + 0.04);
+const pop = (t, at, d = 0.22) => backOut(seg(t, at, at + d));               // 0 -> 1 with overshoot
+const after = (t, at, a, b) => (t >= at ? b : a);
+const SEAT = -0.24, STAGE = 0.28, SIT = -0.02;
+const EX_IDS = ['ex1', 'ex2', 'mc', 'ex3', 'ex4'], EX_ANG = [-44, -22, 0, 22, 44];
+const exes = (ps = {}, y = SEAT) => EX_IDS.map((id, i) => [id, ...seatAt(exT, EX_ANG[i]), typeof ps === 'function' ? (tl, t) => ps(id, i, tl, t) : ps, typeof y === 'function' ? (tl, t) => y(i, tl, t) : y]);
+const couple = (ps) => ps;
+const KEY = {
+  entrance: { pos: V(2.5, 4.3, 5.4), at: V(0.2, 0.8, 3.0), I: 12 }, hall: { pos: V(0.5, 4.4, 3.0), at: V(0, 0.8, -2), I: 14 },
+  exes: { pos: V(exT.x - 1.5, 4.3, exT.z + 2.5), at: V(exT.x, 0.8, exT.z - 0.8), I: 12 }, stage: { pos: V(1.5, 4.4, -4.6), at: V(0.2, 1.0, -7.4), I: 16 },
+  women: { pos: V(-2.5, 4.3, -1.5), at: V(-4.0, 0.8, -4.0), I: 12 }, dj: { pos: V(3.5, 4.3, -5.0), at: V(5.3, 1.0, -8.0), I: 12 },
+  disco: { pos: V(-4.6, 4.3, -2.6), at: V(-6.2, 0.9, -4.2), I: 6 }, pov: { pos: V(0.5, 4.4, -7.5), at: V(2.3, 0.8, -5.6), I: 12 },
+};
+const BRIDE = [0.4, -7.55], GROOM = [-0.55, -7.55], MC_SEAT = seatAt(exT, 0);
+const extras = (ps = {}) => [['g1', -0.9, 2.55, { expr: 'laugh', arms: 'glass', prop: 'glass', ...ps }], ['g2', 1.7, 1.2, { expr: 'neutral', gaze: -1, ...ps }],
+  ['g3', 2.6, -0.6, { expr: 'laugh', ...ps }], ['g4', 3.3, -0.5, { expr: 'smug', arms: 'glass', prop: 'glass', gaze: -1, ...ps }], ['g5', -2.6, -3.0, { expr: 'neutral', ...ps }],
+  ['g6', -1.9, -3.2, { expr: 'laugh', ...ps }], ['g7', -3.0, 0.3, { expr: 'neutral', gaze: 1, ...ps }], ['g8', 4.8, -2.4, { expr: 'laugh', ...ps }],
+  ['g9', 0.7, -1.4, { expr: 'smug', ...ps }], ['g10', 5.0, 0.5, { expr: 'neutral', gaze: -1, ...ps }], ['g11', -0.4, -1.9, { expr: 'laugh', ...ps }], ['g12', -5.6, 0.6, { expr: 'neutral', gaze: 1, ...ps }]];
+const stagePair = (bp = {}, gp = {}, by = STAGE, gy = SIT) => [['bride', ...BRIDE, { expr: 'smug', arms: 'mic', prop: 'mic', ...bp }, by], ['groom', ...GROOM, { expr: 'neutral', ...gp }, gy]];
+const brideCam = (a, b) => ({ a: V(a.x, a.y - 0.26, a.z), b: V(b.x, b.y - 0.26, b.z), look: V(0.4, 1.42, -7.55), fov: 34, focus: V(0.4, 1.45, -7.55), ap: 0.009 });
+const exesCam = (za, zb, y = 1.24) => ({ a: V(exT.x + 0.15, y + 0.6, exT.z + za + 0.2), b: V(exT.x + 0.02, y + 0.56, exT.z + zb + 0.2), look: V(exT.x, 0.82, exT.z - 0.75), fov: 44, focus: V(exT.x, 1.15, exT.z - 1.15), ap: 0.012 });
+const DISCO_ON = 57.42;
+
 const SHOTS = [
-  { name: 'hook', dur: 1, cam: { a: V(0.55, 1.4, 5.75), b: V(0.42, 1.37, 5.4), look: V(0.05, 1.12, 0), fov: 44, focus: V(0.3, 1.2, 3.05), ap: 0.016 },
-    key: { pos: V(2.5, 4.3, 5.4), at: V(0.2, 0.8, 3.0), I: 12 }, mood: 'warm',
-    cast: [['mc', 0.25, 3.05, { expr: 'awkward', arms: 'hold', prop: 'card', gaze: -0.6 }],
-      ['g1', -0.9, 2.55, { expr: 'laugh', arms: 'glass', prop: 'glass' }], ['g2', 1.7, 1.2, { expr: 'neutral', gaze: -1 }],
-      ['g3', 2.6, -0.4, { expr: 'laugh', arms: 'down' }], ['g4', 3.3, -0.5, { expr: 'smug', arms: 'glass', prop: 'glass', gaze: -1 }],
-      ['g5', -2.6, -2.8, { expr: 'neutral' }], ['g6', -1.9, -3.0, { expr: 'laugh', arms: 'down' }],
-      ['bride', 0.15, -7.55, { expr: 'smug', arms: 'down' }, 0.28], ['groom', -0.75, -7.55, { expr: 'neutral' }, 0.28]],
-    caption: [['MY', 0], ['EX', 0, 1], ['INVITED', 0], ['ME', 0], ['TO', 0], ['HER', 0], ['WEDDING.', 0, 1]] },
-  { name: 'exes', dur: 1, cam: { a: V(exT.x + 0.2, 1.36, exT.z + 3.2), b: V(exT.x + 0.05, 1.33, exT.z + 2.9), look: V(exT.x, 1.12, exT.z - 0.6), fov: 46, focus: V(exT.x, 1.1, exT.z - 1.1), ap: 0.018 },
-    key: { pos: V(exT.x - 1.5, 4.3, exT.z + 2.5), at: V(exT.x, 0.8, exT.z - 0.8), I: 12 }, mood: 'warm',
-    cast: [['ex1', ...seatAt(exT, -44), { expr: 'confused', gaze: 1 }, -0.24], ['ex2', ...seatAt(exT, -22), { expr: 'laugh', arms: 'clap' }, -0.24],
-      ['mc', ...seatAt(exT, 0), { expr: 'awkward', gaze: 0.8, sweat: true }, -0.24], ['ex3', ...seatAt(exT, 22), { expr: 'awkward', arms: 'shrug', gaze: -1 }, -0.24],
-      ['ex4', ...seatAt(exT, 44), { expr: 'shock', gaze: -1 }, -0.24], ['g5', exT.x - 2.6, exT.z - 3.0, { expr: 'neutral' }], ['dj', 5.3, -8.25, { expr: 'laugh', arms: 'dance' }, 0.0]],
-    caption: [["WE'D", 0], ['ALL', 0], ['DATED', 0], ['THE', 0, 1], ['BRIDE.', 0, 1]] },
-  { name: 'speech', dur: 1, cam: { a: V(3.0, 2.15, 0.6), b: V(2.8, 2.1, 0.2), look: V(0.55, 1.15, -7.4), fov: 44, focus: V(0.4, 1.7, -7.5), ap: 0.01 },
-    key: { pos: V(1.5, 4.4, -4.6), at: V(0.2, 1.0, -7.4), I: 16 }, mood: 'warm',
-    cast: [['bride', 0.4, -7.55, { expr: 'smug', arms: 'mic', prop: 'mic', gaze: 1 }, 0.28], ['groom', -0.55, -7.55, { expr: 'confused', gaze: 1 }, 0.28],
-      ['mc', 1.3, -4.3, { expr: 'awkward', arms: 'wave', gaze: -1, sweat: true }], ['ex1', 0.4, -4.75, { expr: 'confused', gaze: 1 }], ['ex2', 2.2, -4.45, { expr: 'shock', gaze: -1 }],
-      ['ex3', -0.45, -5.15, { expr: 'shock', gaze: 1 }], ['ex4', 2.95, -4.95, { expr: 'awkward', gaze: -1 }], ['g1', -2.2, -5.6, { expr: 'shock' }], ['g3', -3.1, -5.0, { expr: 'shock', gaze: 1 }], ['g6', -1.4, -6.2, { expr: 'laugh' }]],
-    caption: [['BECAUSE', 0], ['I', 0], ['ONCE', 0], ['PEED', 0, 1], ['ON', 0, 1], ['HER.', 0, 1]] },
-  { name: 'disco', dur: 1, cam: { a: V(1.45, 1.75, -1.0), b: V(1.15, 1.7, -1.25), look: V(-6.4, 1.15, -4.55), fov: 44, focus: V(-5.85, 1.2, -4.3), ap: 0.022 },
-    key: { pos: V(-4.6, 4.3, -2.6), at: V(-6.2, 0.9, -4.2), I: 6 }, mood: 'disco',
-    cast: [['mc', -5.85, -4.3, { expr: 'awkward', arms: 'sneak', gaze: 1, walk: true }], ['g1', -0.93, -2.98, { expr: 'laugh', arms: 'dance' }], ['g2', -2.71, -3.92, { expr: 'laugh', arms: 'dance' }],
-      ['g3', -4.19, -2.76, { expr: 'laugh', arms: 'dance' }], ['g4', -2.29, -1.88, { expr: 'smug', arms: 'dance' }], ['ex2', -3.97, -4.52, { expr: 'laugh', arms: 'dance' }]],
-    caption: [['I', 0], ['WAS', 0], ['GONE.', 0, 1]] },
+  // 1  "My ex invited me to her wedding!"  - he pops in, the camera pushes
+  { at: 0.0, key: KEY.entrance, cam: { a: V(0.55, 1.4, 5.75), b: V(0.42, 1.38, 5.05), look: V(0.08, 1.14, 0), fov: 44, focus: V(0.3, 1.2, 3.05), ap: 0.016 },
+    cast: [['mc', 0.25, 3.05, (tl) => ({ expr: 'awkward', arms: 'hold', prop: 'card', gaze: -0.6, pop: 0.55 + 0.45 * pop(tl, 0, 0.3) })], ...extras(), ...stagePair({ arms: 'down', prop: null }, {}, STAGE, STAGE)] },
+  // 2  "I should have said no."
+  { at: 2.4, key: KEY.entrance, cam: { a: V(0.42, 1.26, 4.75), b: V(0.36, 1.24, 4.45), look: V(0.25, 1.1, 3.05), fov: 40, focus: V(0.25, 1.15, 3.05), ap: 0.012 },
+    cast: [['mc', 0.25, 3.05, (tl, t) => ({ expr: t > 3.0 ? 'shock' : 'awkward', arms: 'hold', prop: 'card', sweat: true })], ...extras(), ...stagePair({ arms: 'down', prop: null }, {}, STAGE, STAGE)] },
+  // 3  "Plus ones were for couples only,"
+  { at: 3.95, key: KEY.hall, cam: { a: V(-0.45, 1.6, 3.3), b: V(0.65, 1.6, 3.05), look: V(0.25, 1.1, -0.9), fov: 44, focus: V(0.3, 1.1, -0.6), ap: 0.012 },
+    cast: [['g1', -1.25, -0.3, { expr: 'laugh', gaze: 1 }], ['g2', -0.78, -0.35, { expr: 'smug', gaze: -1 }], ['g3', 0.55, -0.95, { expr: 'laugh', gaze: 1 }], ['g4', 1.02, -0.9, { expr: 'neutral', gaze: -1 }],
+      ['g7', 1.95, 0.2, { expr: 'smug', gaze: 1 }], ['g8', 2.42, 0.25, { expr: 'laugh', gaze: -1 }], ['g9', -2.3, -1.4, { expr: 'neutral', gaze: 1 }], ['g10', -1.85, -1.45, { expr: 'laugh', gaze: -1 }], ...stagePair({ arms: 'down', prop: null }, {}, STAGE, STAGE)] },
+  // 4  "so I went alone and stuck to the only other single guy there."
+  { at: 5.55, key: KEY.hall, cam: { a: V(1.9, 1.5, 2.7), b: V(1.25, 1.48, 2.25), look: V(0.85, 1.1, -0.6), fov: 42, focus: V(0.85, 1.1, -0.4), ap: 0.012 },
+    cast: [['mc', (tl, t) => lerp(-0.55, 0.5, smooth(seg(t, 6.6, 8.1))), -0.45, (tl, t) => ({ expr: t > 8.3 ? 'neutral' : 'awkward', walk: t > 6.6 && t < 8.1, gaze: 1 })],
+      ['buddy', 1.22, -0.45, (tl, t) => ({ expr: t > 8.3 ? 'neutral' : 'awkward', gaze: -1 })], ['g1', -1.25, -2.3, { expr: 'laugh', gaze: 1 }], ['g2', -0.8, -2.35, { expr: 'smug', gaze: -1 }],
+      ['g3', 2.6, -2.4, { expr: 'laugh', gaze: 1 }], ['g4', 3.05, -2.4, { expr: 'neutral', gaze: -1 }], ...stagePair({ arms: 'down', prop: null }, {}, STAGE, STAGE)] },
+  // 5  "At the reception, they split us up."  - wide; the two get sent to different tables
+  { at: 9.15, key: KEY.hall, cam: { a: V(0, 3.4, 5.5), b: V(0, 3.15, 4.8), look: V(0, 0.6, -3.5), fov: 50, focus: V(0, 1, -0.8), ap: 0.004 },
+    cast: [['mc', (tl, t) => lerp(0.0, -1.3, smooth(seg(t, 10.2, 11.0))), -0.8, (tl, t) => ({ expr: 'awkward', walk: t > 10.2 && t < 11.0, gaze: 1 })],
+      ['buddy', (tl, t) => lerp(0.5, 1.9, smooth(seg(t, 10.2, 11.0))), -0.8, (tl, t) => ({ expr: 'awkward', walk: t > 10.2 && t < 11.0, gaze: -1 })], ...extras().filter((e) => !['g9', 'g11'].includes(e[0])),
+      ...stagePair({ arms: 'down', prop: null }, {}, STAGE, STAGE), ['dj', 5.3, -8.25, { expr: 'laugh', arms: 'dance' }, 0.4]] },
+  // 6  "My table was all singles,"
+  { at: 11.15, key: KEY.exes, cam: exesCam(3.3, 3.0), cast: [...exes((id, i) => ({ expr: 'neutral', gaze: 0, sweat: id === 'mc' }))] },
+  // 7  "and we soon found out what we had in common."
+  { at: 12.95, key: KEY.exes, cam: exesCam(2.9, 2.55, 1.3), cast: [...exes((id, i, tl, t) => ({ expr: 'awkward', gaze: Math.sin(t * 2.3 + i * 1.7) }))] },
+  // 8  "We'd all dated the bride."
+  { at: 15.2, key: KEY.exes, cam: exesCam(2.55, 1.85, 1.26), cast: [...exes((id, i, tl, t) => ({ expr: t > 15.86 + i * 0.05 ? 'shock' : 'awkward', gaze: t > 15.86 ? -0.4 : 0 }))], ...{} },
+  // 9  "Weird."
+  { at: 17.2, key: KEY.exes, cam: { a: V(exT.x, 1.2, exT.z + 0.95), b: V(exT.x, 1.2, exT.z + 0.8), look: V(exT.x, 1.06, MC_SEAT[1]), fov: 34, focus: V(MC_SEAT[0], 1.05, MC_SEAT[1]), ap: 0.01 },
+    cast: [...exes((id) => ({ expr: id === 'mc' ? 'awkward' : 'confused', sweat: id === 'mc', gaze: id === 'mc' ? 0 : 0.5 }))] },
+  // 10 "But we laughed it off."
+  { at: 18.0, key: KEY.exes, cam: exesCam(3.1, 2.8), cast: [...exes((id, i, tl, t) => ({ expr: t > 18.4 ? 'laugh' : 'awkward', bob: t > 18.4 }))] },
+  // 11 "Then came her speech."
+  { at: 19.45, key: KEY.stage, cam: { a: V(0.4, 1.55, -2.4), b: V(0.4, 1.5, -3.5), look: V(0.2, 1.25, -7.5), fov: 40, focus: V(0.4, 1.6, -7.55), ap: 0.01 },
+    cast: [...stagePair({ expr: 'neutral', arms: 'glass', prop: 'glass' }, { expr: 'neutral', gaze: 1 }, (tl, t) => lerp(SIT, STAGE, pop(t, 19.75, 0.3)))] },
+  // 12 BRIDE: "Would all my exes please stand?"
+  { at: 20.95, key: KEY.stage, cam: brideCam(V(0.5, 1.86, -5.35), V(0.46, 1.84, -5.8)), cast: [...stagePair((tl, t) => ({ expr: 'neutral', talk: speaking(t) }), { expr: 'neutral', gaze: 1 })] },
+  // 13 "We stood."
+  { at: 23.4, key: KEY.exes, cam: exesCam(3.2, 2.95), cast: [...exes((id) => ({ expr: 'awkward' }), (i, tl, t) => lerp(SEAT, 0, pop(t, 23.62 + i * 0.05, 0.25)))] },
+  // 14 "These are the people I dated and disappointed before I found the love of my life."
+  { at: 24.6, key: KEY.stage, cam: { a: V(3.0, 2.15, 0.6), b: V(2.7, 2.05, -0.3), look: V(0.7, 1.15, -7.3), fov: 44, focus: V(0.4, 1.7, -7.5), ap: 0.008 },
+    cast: [...stagePair((tl, t) => ({ expr: t > 28.3 ? 'laugh' : 'smug', talk: speaking(t), gaze: t > 28.3 ? -1 : 1 }), (tl, t) => ({ expr: t > 28.4 ? 'laugh' : 'neutral', gaze: 1 })),
+      ...exes((id, i) => ({ expr: i % 2 ? 'awkward' : 'confused', gaze: -0.6 }), 0)] },
+  // 15 "Sweet."
+  { at: 29.8, key: KEY.pov, cam: { a: V(0.2, 1.85, -7.9), b: V(0.3, 1.83, -7.75), look: V(2.15, 1.1, -5.4), fov: 46, focus: V(2.3, 1.2, -6.05), ap: 0.01 },
+    cast: [...exes((id) => ({ expr: 'neutral', gaze: -0.5 }), 0)] },
+  // 16 "Then she looked at me."
+  { at: 30.9, key: KEY.stage, cam: brideCam(V(0.48, 1.84, -5.9), V(0.46, 1.83, -6.15)), cast: [...stagePair((tl, t) => ({ expr: t > 31.4 ? 'smug' : 'neutral', gaze: lerp(-0.2, 1, smooth(seg(t, 31.2, 31.6))) }), { expr: 'neutral', gaze: 1 })] },
+  // 17 "Well, not all of them."
+  { at: 32.2, key: KEY.stage, cam: brideCam(V(0.45, 1.82, -6.35), V(0.43, 1.81, -6.6)), cast: [...stagePair((tl, t) => ({ expr: 'smug', talk: speaking(t), gaze: 1 }), { expr: 'confused', gaze: 1 })] },
+  // 18 "She said my name, made me wave,"
+  { at: 34.4, key: KEY.pov, cam: { a: V(0.3, 1.83, -7.75), b: V(0.75, 1.72, -7.45), look: V(2.25, 1.1, -5.5), fov: 44, focus: V(MC_SEAT[0], 1.2, MC_SEAT[1]), ap: 0.01 },
+    cast: [...exes((id, i, tl, t) => id === 'mc' ? { expr: t > 35.76 ? 'awkward' : 'shock', arms: t > 35.76 ? 'wave' : 'down', sweat: true } : { expr: 'smug', gaze: i < 2 ? 1 : -1 }, 0)] },
+  // 19 "then warned every woman in the room about me"
+  { at: 36.9, key: KEY.women, cam: { a: V(-1.5, 1.52, -1.9), b: V(-1.95, 1.5, -2.25), look: V(-4.4, 1.1, -4.3), fov: 44, focus: V(-3.8, 1.1, -3.9), ap: 0.012 },
+    cast: [['g1', -3.5, -3.3, (tl, t) => ({ expr: t > 37.6 ? 'shock' : 'neutral', gaze: 1 })], ['g3', -4.2, -4.25, (tl, t) => ({ expr: t > 37.75 ? 'shock' : 'neutral', gaze: 1 })],
+      ['g5', -2.9, -4.55, (tl, t) => ({ expr: t > 37.9 ? 'shock' : 'smug', gaze: 1 })], ['g9', -4.9, -3.2, (tl, t) => ({ expr: t > 38.05 ? 'shock' : 'neutral', gaze: 1 })], ['g11', -3.6, -5.3, (tl, t) => ({ expr: t > 38.2 ? 'shock' : 'laugh', gaze: 1 })],
+      ['g7', -5.3, -4.9, (tl, t) => ({ expr: t > 38.35 ? 'shock' : 'neutral', gaze: 1 })]] },
+  // 20 "because I once peed on her."
+  { at: 39.15, key: KEY.stage, cam: { a: V(2.75, 1.95, -1.4), b: V(2.42, 1.55, -3.35), look: V(2.0, 1.25, -6.4), fov: 40, focus: V(MC_SEAT[0], 1.2, MC_SEAT[1]), ap: 0.012 },
+    cast: [...exes((id, i) => id === 'mc' ? { expr: 'awkward', arms: 'wave', sweat: true } : { expr: 'shock', gaze: i < 2 ? 1 : -1 }, 0), ...stagePair({ expr: 'smug' }, { expr: 'shock', gaze: 1 })] },
+  // 21 "Her husband jumped up, covered the mic and whispered something."
+  { at: 41.4, key: KEY.stage, cam: { a: V(-0.05, 1.55, -5.0), b: V(-0.05, 1.53, -5.45), look: V(-0.08, 1.32, -7.55), fov: 38, focus: V(-0.1, 1.4, -7.55), ap: 0.008 },
+    cast: [['bride', ...BRIDE, (tl, t) => ({ expr: 'smug', arms: 'mic', prop: 'mic', gaze: t > 43.5 ? -1 : 1 }), STAGE],
+      ['groom', (tl, t) => lerp(GROOM[0], -0.1, smooth(seg(t, 43.2, 43.7))), GROOM[1], (tl, t) => ({ expr: t > 42.2 ? 'angry' : 'shock', arms: t > 42.78 ? 'cover' : 'down', gaze: 1, talk: t > 43.7 }), (tl, t) => lerp(SIT, STAGE, pop(t, 41.92, 0.25))]] },
+  // 22 "Her smile vanished. She sat down."
+  { at: 44.8, key: KEY.stage, cam: brideCam(V(0.42, 1.82, -5.8), V(0.4, 1.74, -6.1)), cast: [['bride', ...BRIDE, (tl, t) => ({ expr: t > 45.42 ? 'confused' : 'smug', arms: 'mic', prop: 'mic', gaze: -0.6 }), (tl, t) => lerp(STAGE, SIT, smooth(seg(t, 46.5, 46.85)))],
+      ['groom', -0.1, GROOM[1], { expr: 'awkward', gaze: 1 }, STAGE]] },
+  // 23 "Silence."  - wide from the stage, nobody moves
+  { at: 47.5, key: KEY.hall, cam: { a: V(0.2, 2.9, 4.6), b: V(0.18, 2.86, 4.45), look: V(0.4, 0.95, -4.5), fov: 48, focus: V(0.5, 1.1, -2.0), ap: 0.004 },
+    cast: [...exes((id) => ({ expr: id === 'mc' ? 'awkward' : 'shock', sweat: id === 'mc' }), 0), ...extras({ expr: 'shock', arms: 'down', prop: null }), ...stagePair({ expr: 'confused', arms: 'mic' }, { expr: 'awkward' }, SIT, STAGE)] },
+  // 24 "He blamed the champagne."
+  { at: 48.6, key: KEY.stage, cam: { a: V(-0.3, 1.58, -5.7), b: V(-0.28, 1.56, -6.0), look: V(-0.1, 1.4, -7.55), fov: 36, focus: V(-0.3, 1.45, -7.55), ap: 0.009 },
+    cast: [['groom', -0.3, GROOM[1], (tl, t) => ({ expr: 'laugh', arms: 'glass', prop: 'glass', talk: speaking(t) })], ['bride', 0.45, BRIDE[1], { expr: 'confused', gaze: -1 }, SIT]].map((c) => (c.length === 4 ? [...c, STAGE] : c)) },
+  // 25 "The DJ asked if any of the groom's exes were here."
+  { at: 50.1, key: KEY.dj, cam: { a: V(4.25, 1.7, -5.1), b: V(4.55, 1.66, -5.7), look: V(5.3, 1.45, -8.25), fov: 38, focus: V(5.3, 1.5, -8.25), ap: 0.01 },
+    cast: [['dj', 5.3, -8.25, (tl, t) => ({ expr: 'laugh', arms: t > 52.2 ? 'point' : 'mic', prop: t > 52.2 ? null : 'mic', talk: speaking(t) }), 0.4]] },
+  // 26 "Everyone laughed and pretended it never happened."
+  { at: 52.9, key: KEY.hall, cam: { a: V(0, 3.2, 5.0), b: V(0, 3.0, 4.4), look: V(0, 0.7, -3.5), fov: 50, focus: V(0, 1, -1.5), ap: 0.004 },
+    cast: [...extras({ expr: 'laugh', bob: true }), ...exes((id) => ({ expr: id === 'mc' ? 'awkward' : 'laugh', bob: id !== 'mc' }), 0), ...stagePair({ expr: 'laugh', arms: 'down', prop: null }, { expr: 'laugh' }, STAGE, STAGE), ['dj', 5.3, -8.25, { expr: 'laugh', arms: 'dance' }, 0.4]] },
+  // 27 "Except me."
+  { at: 55.4, key: KEY.exes, cam: { a: V(MC_SEAT[0], 1.5, exT.z + 1.25), b: V(MC_SEAT[0], 1.5, exT.z + 1.05), look: V(MC_SEAT[0], 1.22, MC_SEAT[1]), fov: 34, focus: V(MC_SEAT[0], 1.2, MC_SEAT[1]), ap: 0.012 },
+    cast: [...exes((id) => ({ expr: id === 'mc' ? 'awkward' : 'laugh', bob: id !== 'mc', sweat: id === 'mc' }), 0)] },
+  // 28 "When the disco ball lit up,"
+  { at: 56.5, key: KEY.hall, mood: (t) => (t >= DISCO_ON ? 'disco' : 'warm'), cam: { a: V(1.05, 2.55, -1.9), b: V(0.75, 2.95, -2.5), look: V(0, 3.45, -4.3), fov: 46, focus: V(0, 3.55, -4.3), ap: 0.01 }, cast: [] },
+  // 29 "I was gone."
+  { at: 58.0, key: KEY.disco, mood: 'disco', cam: { a: V(1.45, 1.75, -1.0), b: V(1.15, 1.7, -1.25), look: V(-6.4, 1.15, -4.55), fov: 44, focus: V(-5.85, 1.2, -4.3), ap: 0.022 },
+    cast: [['mc', (tl, t) => lerp(-5.0, -6.75, smooth(seg(t, 58.05, 59.05))), -4.3, (tl, t) => ({ expr: 'awkward', arms: 'sneak', gaze: 1, walk: true, hide: t > 59.05 })],
+      ['g1', -0.93, -2.98, { expr: 'laugh', arms: 'dance' }], ['g2', -2.71, -3.92, { expr: 'laugh', arms: 'dance' }], ['g3', -4.19, -2.76, { expr: 'laugh', arms: 'dance' }],
+      ['g4', -2.29, -1.88, { expr: 'smug', arms: 'dance' }], ['ex2', -3.97, -4.52, { expr: 'laugh', arms: 'dance' }]] },
+  // 30 "So, what did he whisper?"
+  { at: 59.2, key: KEY.stage, mood: 'disco', cam: { a: V(-0.02, 1.56, -5.6), b: V(-0.02, 1.53, -6.25), look: V(0.0, 1.38, -7.55), fov: 36, focus: V(0, 1.45, -7.55), ap: 0.008 },
+    cast: [['groom', -0.25, GROOM[1], { expr: 'angry', arms: 'cover', gaze: 1, talk: true }, STAGE], ['bride', 0.35, BRIDE[1], { expr: 'confused', arms: 'mic', prop: 'mic', gaze: -1 }, STAGE]] },
 ];
-let acc = 0; for (const s of SHOTS) { s.t0 = acc; acc += s.dur; }
-export const total = acc;
-const shotAt = (t) => SHOTS.find((s) => t < s.t0 + s.dur) || SHOTS[SHOTS.length - 1];
+export const total = 61.6;
+SHOTS.forEach((s, i) => { s.t0 = s.at; s.dur = (SHOTS[i + 1]?.at ?? total) - s.at; s.mood ??= 'warm'; });
+const shotAt = (t) => { let s = SHOTS[0]; for (const x of SHOTS) if (t >= x.at) s = x; return s; };
+const R = (v, tl, t) => (typeof v === 'function' ? v(tl, t) : v);
+const moodAt = (s, t) => R(s.mood, t - s.t0, t);
 
 // ---------- pose the world ----------
 const camera = new THREE.PerspectiveCamera(40, W / H, 0.05, 60);
-const eye = V(0, 0, 0), right = V(0, 0, 0), up = V(0, 0, 0);
+const eye = V(0, 0, 0), right = V(0, 0, 0), up = V(0, 0, 0), lookV = V(0, 0, 0);
+const posed = {};
 function pose(t, s) {
-  const u = clamp((t - s.t0) / s.dur);
+  const tl = t - s.t0, u = clamp(tl / s.dur);
   for (const p of Object.values(people)) p.g.visible = false;
+  for (const k in posed) delete posed[k];
   for (const [id, x, z, ps, y = 0] of s.cast) {
-    const P = people[id]; P.g.visible = true; P.g.position.set(x, y, z);
-    P.shadow.visible = y >= 0;
-    const dx = camera.position.x - x, dz = camera.position.z - z; P.plane.rotation.y = Math.atan2(dx, dz);
+    const P = people[id], st = R(ps, tl, t) || {}; if (st.hide) continue;
+    P.g.visible = true; P.g.position.set(R(x, tl, t), R(y, tl, t), R(z, tl, t)); P.g.scale.setScalar(st.pop ?? 1);
+    P.shadow.visible = P.g.position.y >= -0.03; posed[id] = st;
   }
-  const disco_ = s.mood === 'disco';
+  const disco_ = moodAt(s, t) === 'disco';
   dots.visible = disco_; if (disco_) placeDots(t);
   hemi.intensity = disco_ ? 0.05 : 0.3; for (const L of chandeliers) L.intensity = disco_ ? 0.3 : 4;
   bulbMat.color.setRGB(...(disco_ ? [1.6, 1.0, 0.6] : [5, 3.2, 1.6]));
   danceMat.emissive.setRGB(disco_ ? 0.05 : 0, 0, disco_ ? 0.08 : 0);
   discoA.intensity = discoB.intensity = disco_ ? 25 : 0;
-  discoA.position.set(-1.0, 4.3, -1.5); discoA.target.position.set(-1.5 + Math.sin(t * 1.3) * 1.2, 0, -4.4);
+  ballLight.intensity = disco_ ? 140 : 0; if (disco_) { drawCookie(t); ballLight.position.copy(disco.position).y -= 0.35; ballLight.target.position.set(-2.6, 0.6, -5.0); }
+  const atTable = s.key === KEY.exes; candleGlow.intensity = atTable ? 0.7 * (1 + 0.06 * Math.sin(t * 23) + 0.04 * Math.sin(t * 37)) : 0;
+  if (atTable) candleGlow.position.set(exT.x, 1.15, exT.z - 0.45);
+  discoA.position.set(-1.5, 4.3, -1.5); discoA.target.position.set(-1.5 + Math.sin(t * 1.3) * 1.2, 0, -4.4);
   discoB.position.set(-3.5, 4.3, -6.5); discoB.target.position.set(-0.8 + Math.cos(t * 1.1) * 1.2, 0, -3.8);
   scene.fog.color.set(disco_ ? 0x0d0614 : 0x1a120c); scene.fog.near = disco_ ? 3 : 9;
   scene.environmentIntensity = disco_ ? 0.025 : 0.12; flameMat.color.setRGB(...(disco_ ? [2.4, 1.5, 0.7] : [6, 3.8, 1.8]));
-  key.position.copy(s.key.pos); key.target.position.copy(s.key.at); key.intensity = s.key.I;
+  key.position.copy(s.key.pos); key.target.position.copy(s.key.at); key.intensity = s.key.I * (disco_ && s.key !== KEY.disco ? 0.35 : 1);
   return u;
 }
 function drawPeople(t, s) {
-  for (const [id, , , ps] of s.cast) { const P = people[id]; drawChar(P.ctx, CAST[id], { t, blinkSeed: hash(id.length * 3.3) * 5, ...ps }); P.tex.needsUpdate = true; }
+  for (const id in posed) { const P = people[id]; drawChar(P.ctx, CAST[id], { t, blinkSeed: hash(id.length * 3.3 + id.charCodeAt(id.length - 1)) * 5, ...posed[id] }); P.tex.needsUpdate = true; }
 }
 function shoot(t, s, u, k, n) {
   const p = easeInOut(u), c = s.cam;
-  eye.copy(c.a).lerp(c.b, p); camera.fov = c.fov;
-  camera.position.copy(eye); camera.up.set(0, 1, 0); camera.lookAt(c.look); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
+  eye.copy(c.a).lerp(c.b, p); lookV.copy(c.look); if (c.lookB) lookV.lerp(c.lookB, p); camera.fov = c.fov;
+  camera.position.copy(eye); camera.up.set(0, 1, 0); camera.lookAt(lookV); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
   if (n === 1) return;
   const F = eye.distanceTo(c.focus), a = Math.sqrt(halton(k + 1, 2)) * c.ap, b = halton(k + 1, 3) * Math.PI * 2, lx = Math.cos(b) * a, ly = Math.sin(b) * a;
   right.setFromMatrixColumn(camera.matrixWorld, 0); up.setFromMatrixColumn(camera.matrixWorld, 1);
@@ -320,18 +434,36 @@ function shoot(t, s, u, k, n) {
 }
 function jitterKey(s, k, n) { const j = n > 1 ? 0.35 : 0; key.position.set(s.key.pos.x + (halton(k + 1, 11) - 0.5) * j, s.key.pos.y, s.key.pos.z + (halton(k + 1, 13) - 0.5) * j); }
 
-// ---------- captions: bold uppercase, black outline, keywords in yellow ----------
+// ---------- captions: 1-3 words at a time from the real word timings, each word pops in as it is spoken ----------
+const KEYWORDS = new Set(['ex', 'wedding', 'no', 'couples', 'alone', 'single', 'split', 'singles', 'common', 'bride', 'weird', 'laughed', 'speech', 'exes', 'stand', 'stood', 'disappointed', 'love', 'sweet', 'me', 'not', 'name', 'wave', 'woman', 'peed', 'husband', 'whispered', 'vanished', 'down', 'silence', 'champagne', "groom's", 'everyone', 'gone', 'whisper']);
+const CHUNKS = [];
+{ let cur = [];
+  for (const w of WORDS) { cur.push(w); if (cur.length >= 3 || /[.,!?]$/.test(w[0])) { CHUNKS.push(cur); cur = []; } }
+  if (cur.length) CHUNKS.push(cur);
+  CHUNKS.forEach((c, i) => { c.start = c[0][1] - 0.05; c.end = Math.min((CHUNKS[i + 1]?.[0][1] ?? 99) - 0.03, c.at(-1)[2] + 0.6); let hit = false;
+    c.forEach((w) => { const k = w[0].toLowerCase().replace(/[^a-z']/g, ''); w.hi = !hit && KEYWORDS.has(k); if (w.hi) hit = true; });
+    if (c.some((w) => /peed/i.test(w[0]))) c.forEach((w) => (w.hi = true)); });
+}
 const capCanvas = Object.assign(document.createElement('canvas'), { width: W, height: H }), cg = capCanvas.getContext('2d');
 const capTex = new THREE.CanvasTexture(capCanvas); capTex.colorSpace = THREE.SRGBColorSpace;
-function drawCaption(t, s) {
+function drawCaption(t) {
   cg.clearRect(0, 0, W, H);
-  const words = s.caption || []; if (!words.length) { capTex.needsUpdate = true; return; }
+  const c = CHUNKS.find((c) => t >= c.start && t < c.end); if (!c) { capTex.needsUpdate = true; return; }
   cg.font = `${CAP[1]} ${CAP[2]}px "${CAP[0]}"`; cg.textBaseline = 'middle'; cg.lineJoin = 'round';
-  const lines = [[]]; let wl = 0; const space = cg.measureText(' ').width;
-  for (const w of words) { const ww = cg.measureText(w[0]).width; if (wl + ww > W - 160 && lines.at(-1).length) { lines.push([]); wl = 0; } lines.at(-1).push(w); wl += ww + space; }
+  const words = c.map((w) => ({ txt: w[0].toUpperCase(), w })), space = cg.measureText(' ').width;
+  const lines = [[]]; let wl = 0;
+  for (const x of words) { const ww = cg.measureText(x.txt).width; if (wl + ww > W - 160 && lines.at(-1).length) { lines.push([]); wl = 0; } lines.at(-1).push(x); wl += ww + space; }
   lines.forEach((ln, li) => {
-    const lw = ln.reduce((a, w) => a + cg.measureText(w[0]).width, 0) + space * (ln.length - 1); let x = W / 2 - lw / 2; const y = 1440 + li * CAP[3];
-    for (const w of ln) { cg.lineWidth = CAP[4]; cg.strokeStyle = '#000'; cg.strokeText(w[0], x, y); cg.fillStyle = w[2] ? '#ffd21f' : '#ffffff'; cg.fillText(w[0], x, y); x += cg.measureText(w[0]).width + space; }
+    const lw = ln.reduce((a, x) => a + cg.measureText(x.txt).width, 0) + space * (ln.length - 1); let x0 = W / 2 - lw / 2; const y = 1440 + li * CAP[3];
+    for (const x of ln) {
+      const k = seg(t, x.w[1] - 0.04, x.w[1] + 0.1), ww = cg.measureText(x.txt).width;
+      if (k > 0) {
+        const sc = 0.6 + 0.4 * backOut(k); cg.save(); cg.translate(x0 + ww / 2, y); cg.scale(sc, sc); cg.globalAlpha = Math.min(1, k * 2);
+        cg.lineWidth = CAP[4]; cg.strokeStyle = '#000'; cg.strokeText(x.txt, -ww / 2, 0);
+        cg.fillStyle = x.w.hi ? (x.w[3] === 'b' ? '#ff8fc8' : '#ffd21f') : '#ffffff'; cg.fillText(x.txt, -ww / 2, 0); cg.restore();
+      }
+      x0 += ww + space;
+    }
   });
   capTex.needsUpdate = true;
 }
@@ -358,21 +490,21 @@ const grade = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { tex: { v
       gl_FragColor = vec4(c, 1.0); }`, depthTest: false, depthWrite: false }));
 
 export function renderAt(t, n = 1) {
-  const s = shotAt(t);
-  drawCaption(t, s); pose(t, s); shoot(t, s, clamp((t - s.t0) / s.dur), 0, 1);
+  const s = shotAt(t), mood = moodAt(s, t);
+  drawCaption(t); pose(t, s); shoot(t, s, clamp((t - s.t0) / s.dur), 0, 1);
   drawPeople(t, s);
-  for (const P of Object.values(people)) if (P.g.visible) { const dx = camera.position.x - P.g.position.x, dz = camera.position.z - P.g.position.z; P.plane.rotation.y = Math.atan2(dx, dz); }
   renderer.setRenderTarget(accum); renderer.setClearColor(0x000000, 1); renderer.clear();
   for (let k = 0; k < n; k++) {
-    const ts = n === 1 ? t : t + ((k + 0.5) / n - 0.5) * SHUTTER, u = clamp((ts - s.t0) / s.dur);
+    const ts = n === 1 ? t : Math.max(s.t0, t + ((k + 0.5) / n - 0.5) * SHUTTER), u = clamp((ts - s.t0) / s.dur);
     pose(ts, s); shoot(ts, s, u, k, n); jitterKey(s, k, n);
+    for (const P of Object.values(people)) if (P.g.visible) { const dx = camera.position.x - P.g.position.x, dz = camera.position.z - P.g.position.z; P.plane.rotation.y = Math.atan2(dx, dz); }
     renderer.setRenderTarget(rt); renderer.render(scene, camera);
     addPass.material.uniforms.tex.value = rt.texture; addPass.material.uniforms.w.value = 1 / n;
     renderer.setRenderTarget(accum); renderer.autoClear = false; addPass.render(renderer); renderer.autoClear = true;
   }
   bloom.render(renderer, accum, accum, 0, false);
-  grade.material.uniforms.seed.value = (t * 30) % 97;
-  grade.material.uniforms.exposure.value = s.mood === 'disco' ? 1.1 : 1.0;
+  grade.material.uniforms.seed.value = (t * 60) % 97;
+  grade.material.uniforms.exposure.value = (mood === 'disco' ? 1.1 : 1.0) * smooth(seg(t, 0, 0.08)) * (1 - smooth(seg(t, total - 0.35, total)));
   renderer.setRenderTarget(null); grade.render(renderer);
 }
 window.renderAt = renderAt; window.total = total; window.__dbg = { dots, camera, scene };

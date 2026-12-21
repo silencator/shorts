@@ -24,6 +24,12 @@ export const CAST = {
   g4:     { hair: 'curly', hairCol: '#4a3426', outfit: 'suit', col: '#5c4636', tie: '#ddd' },
   g5:     { hair: 'bob', hairCol: '#1d1d1d', outfit: 'gown', col: '#8c6bb8', lips: true },
   g6:     { hair: 'bald', beard: '#5a4a3a', outfit: 'suit', col: '#2a2a30', tie: '#a83232' },
+  g7:     { hair: 'bun', hairCol: '#b5652e', outfit: 'gown', col: '#d9a441', lips: true },
+  g8:     { hair: 'quiff', hairCol: '#2a2a2a', outfit: 'suit', col: '#7a2f2f', tie: '#f0e0c0' },
+  g9:     { hair: 'long', hairCol: '#1f1f1f', outfit: 'gown', col: '#2f6e4f', lips: true },
+  g10:    { hair: 'side', hairCol: '#c9c9c9', glasses: true, outfit: 'suit', col: '#545a66', tie: '#6a8fd0' },
+  g11:    { hair: 'bob', hairCol: '#c94a3a', outfit: 'gown', col: '#e7d3b0', lips: true },
+  g12:    { hair: 'curly', hairCol: '#d8b26a', outfit: 'suit', col: '#2e4a6e', tie: '#d46a8a', bow: true },
 };
 
 // ---------- helpers ----------
