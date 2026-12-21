@@ -50,7 +50,7 @@ const SHOTS = [
   // 8  "So I decided"
   { at: 10.2, key: KEY.table, cam: on(TX, -2.72, HT, 2.1, 1.65, 0.1, 37), cast: [dadT((tl, t) => ({ expr: 'smug', arms: 'hold', gaze: 1 })), wifeT({ expr: 'confused', gaze: 1 }), bilT({ expr: 'neutral', gaze: -1 })] },
   // 9  "to be the cool dad for once."  - the cap and the shades drop on
-  { at: 11.05, key: KEY.tableL, tr: ['push'], cam: mv([TX - 0.12, 1.14, -0.95], [TX + 0.08, 1.18, -1.2], [TX, 1.22, -2.72], 42, [TX, 1.26, -2.72]), cast: [dadT((tl, t) => ({ expr: 'grin', arms: t > 11.7 ? 'guns' : 'down', capOn: t > 11.18 ? Math.max(0.01, backOut(seg(t, 11.18, 11.4))) : 0, shades: t > 11.42 ? Math.max(0.01, backOut(seg(t, 11.42, 11.64))) : 0, bob: t > 11.7 }))] },
+  { at: 11.05, key: KEY.tableL, tr: ['push'], cam: mv([TX - 0.12, 1.14, -0.95], [TX + 0.08, 1.18, -1.2], [TX, 1.22, -2.72], 42, [TX, 1.26, -2.72]), cast: [dadT((tl, t) => ({ expr: 'grin', arms: t > 11.7 ? 'guns' : 'down', capOn: t > 11.18 ? Math.max(0.01, backOut(seg(t, 11.18, 11.4))) : 0, shades: t > 11.42 ? Math.max(0.01, backOut(seg(t, 11.42, 11.64))) : 0 }))] },
   // 10 "I walked over and casually asked,"  - tracking with him
   { at: 12.44, key: KEY.room, tr: ['pull'], cam: mv([-1.25, 1.12, 0.75], [0.35, 1.06, 0.5], [-1.0, 0.78, -1.75], 42, [-0.4, 1.0, -1.6], 0.005, [0.32, 0.78, -1.9]),
     cast: [['dad', (tl, t) => lerp(-1.25, DX, seg(t, 12.44, 13.95)), (tl, t) => lerp(-1.25, DZ, smooth(seg(t, 12.44, 13.95))), (tl, t) => ({ expr: 'smug', walk: t < 13.93, t, ...cool, gaze: 1, arms: 'hips', bob: true }), 0], bilT({ expr: 'confused', gaze: 1, arms: 'mug', prop: 'mug' }), cuz({ expr: 'bored', arms: 'read', prop: 'phone', gazeY: 1 }), son({ expr: 'bored', arms: 'read', prop: 'phone', gazeY: 1 })] },
@@ -83,7 +83,7 @@ const SHOTS = [
   // 22 "Meanwhile, I'm standing there"
   { at: 28.4, key: KEY.room, tr: ['pull'], cam: mv([-0.45, 1.3, 1.0], [0.55, 1.22, 0.75], [0.3, 0.72, -2.0], 45, [DX, 1.0, DZ]), cast: [dadS({ expr: 'confused', arms: 'down', gaze: 0, ...cool }), bilS({ expr: 'awkward', arms: 'zip', gaze: -1 }), cuz({ expr: 'laugh', arms: 'clap', bob: true }), son({ expr: 'shock', arms: 'cheeks', gaze: -1 })] },
   // 23 "completely clueless."
-  { at: 29.66, key: KEY.dad, tr: ['push'], qs: 29.72, cam: on(DX, DZ, HA + 0.04, 1.9, 1.6, 0.08, 38), cast: [dadS((tl, t) => ({ expr: 'confused', arms: 'shrug', gaze: Math.sin(t * 5), capOn: 1, shades: 1, shadesY: 0, shadesX: 0, ...(t > 29.8 ? { shades: 1, shadesY: -62 } : {}) }))] },
+  { at: 29.66, key: KEY.dad, tr: ['push'], qs: 29.72, cam: on(DX, DZ, HA + 0.04, 1.9, 1.6, 0.08, 38), cast: [dadS((tl, t) => ({ expr: 'confused', arms: 'shrug', gaze: Math.sin(t * 5), capOn: 1, shades: 1, shadesY: -62 * smooth(seg(t, 29.76, 29.92)) }))] },
   // 24 "For the next 10 minutes,"
   { at: 30.94, key: KEY.wall, clock: [31.0, 32.0], cam: mv([1.22, 1.72, -2.05], [1.4, 1.78, -2.45], [1.42, 1.74, -3.55], 38, [CLK.x, CLK.y, CLK.z], 0.004), cast: [] },
   // 25 "I kept asking them what was so funny,"
@@ -170,7 +170,7 @@ function dress(s, t) {
   const flash = moodAt(s, t) === 'flash';
   portrait.visible = plaqueM.visible = !flash;
   const sh = s.gasp !== undefined && t >= s.gasp ? portShock : portHappy; if (portMat.map !== sh) { portMat.map = portMat.emissiveMap = sh; }
-  portrait.rotation.z = s.gasp !== undefined ? 0.09 * spring(t, s.gasp, 3.2, 3.5) : 0; portrait.scale.setScalar(s.gasp !== undefined ? 1 + 0.1 * Math.exp(-Math.max(0, t - s.gasp) * 7) * (t >= s.gasp ? 1 : 0) : 1);
+  portrait.rotation.z = s.gasp !== undefined ? 0.09 * spring(t, s.gasp, 3.2, 3.5) : 0; portrait.scale.setScalar(s.gasp !== undefined ? 1 + 0.12 * smooth(seg(t, s.gasp, s.gasp + 0.07)) * Math.exp(-Math.max(0, t - s.gasp) * 7) : 1);
   flames.forEach((f, i) => { const k = 1 + 0.18 * Math.sin(t * 11 + i * 2) + 0.1 * Math.sin(t * 23 + i); f.scale.set(1, k, 1); f.rotation.z = 0.12 * Math.sin(t * 5 + i * 1.7); });
   steam.forEach((m, i) => { const k = (t * 0.45 + i / steam.length) % 1; m.position.set(turkey.position.x + 0.1 * Math.sin(i * 2.3) + 0.04 * Math.sin(t * 2 + i), turkey.position.y + 0.25 + k * 0.42, turkey.position.z + 0.02 * i - 0.06); m.scale.setScalar(0.6 + k * 1.1); m.material.opacity = 0.14 * Math.sin(Math.PI * k); m.visible = !!s.steam; });
   // clock: ten to twelve, and ten minutes (and then some) fly by
