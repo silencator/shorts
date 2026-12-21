@@ -29,7 +29,7 @@ await page.setViewport({ width: 1080, height: 1920, deviceScaleFactor: 1 });
 page.on('console', (m) => { if (['error', 'warning', 'warn'].includes(m.type())) console.log('[page]', m.type(), m.text()); });
 page.on('pageerror', (e) => console.log('[pageerror]', e.message));
 page.on('response', (r) => { if (r.status() >= 400) console.log('[missing]', r.url()); });
-await page.goto(`http://127.0.0.1:${port}/index.html?render=1${args.style ? `&style=${args.style}` : ''}${args.move ? `&move=${args.move}` : ''}`, { waitUntil: 'load' });   // --style=<name> (styles.js)
+await page.goto(`http://127.0.0.1:${port}/index.html?render=1${args.style ? `&style=${args.style}` : ''}${args.move ? `&move=${args.move}` : ''}${args.font ? `&font=${args.font}` : ''}`, { waitUntil: 'load' });   // --style=<name> (styles.js)
 await page.waitForFunction('window.__ready === true', { timeout: 120000 });
 
 const gpu = await page.evaluate(() => { const gl = document.createElement('canvas').getContext('webgl2'); const x = gl && gl.getExtension('WEBGL_debug_renderer_info'); return x ? gl.getParameter(x.UNMASKED_RENDERER_WEBGL) : 'unknown'; });

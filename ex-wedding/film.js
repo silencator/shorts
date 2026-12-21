@@ -10,7 +10,12 @@ import { W, H, clamp, lerp, seg, smooth, easeInOut, halton, hash } from './lib.j
 import { drawChar, CAST, CW, CH } from './characters.js';
 
 // fonts for captions
-for (const [fam, w, file] of [['Montserrat', 900, 'montserrat/files/montserrat-latin-900-normal.woff2'], ['Montserrat', 800, 'montserrat/files/montserrat-latin-800-normal.woff2']]) {
+// caption font: ?font=montserrat | luckiest | bangers | bebas | anton  (render.mjs --font=...)
+const FONTS = { montserrat: ['Montserrat', 900, 82, 98, 16], luckiest: ['Luckiest Guy', 400, 84, 100, 16], bangers: ['Bangers', 400, 104, 104, 14], bebas: ['Bebas Neue', 400, 120, 112, 14], anton: ['Anton', 400, 96, 108, 14] };
+const CAP = FONTS[new URLSearchParams(location.search).get('font') || 'montserrat'];
+for (const [fam, w, file] of [['Montserrat', 900, 'montserrat/files/montserrat-latin-900-normal.woff2'], ['Montserrat', 800, 'montserrat/files/montserrat-latin-800-normal.woff2'],
+  ['Luckiest Guy', 400, 'luckiest-guy/files/luckiest-guy-latin-400-normal.woff2'], ['Bangers', 400, 'bangers/files/bangers-latin-400-normal.woff2'],
+  ['Bebas Neue', 400, 'bebas-neue/files/bebas-neue-latin-400-normal.woff2'], ['Anton', 400, 'anton/files/anton-latin-400-normal.woff2']]) {
   const f = new FontFace(fam, `url(./node_modules/@fontsource/${file})`, { weight: String(w) }); await f.load(); document.fonts.add(f);
 }
 
@@ -321,12 +326,12 @@ const capTex = new THREE.CanvasTexture(capCanvas); capTex.colorSpace = THREE.SRG
 function drawCaption(t, s) {
   cg.clearRect(0, 0, W, H);
   const words = s.caption || []; if (!words.length) { capTex.needsUpdate = true; return; }
-  cg.font = '900 82px Montserrat'; cg.textBaseline = 'middle'; cg.lineJoin = 'round';
+  cg.font = `${CAP[1]} ${CAP[2]}px "${CAP[0]}"`; cg.textBaseline = 'middle'; cg.lineJoin = 'round';
   const lines = [[]]; let wl = 0; const space = cg.measureText(' ').width;
   for (const w of words) { const ww = cg.measureText(w[0]).width; if (wl + ww > W - 160 && lines.at(-1).length) { lines.push([]); wl = 0; } lines.at(-1).push(w); wl += ww + space; }
   lines.forEach((ln, li) => {
-    const lw = ln.reduce((a, w) => a + cg.measureText(w[0]).width, 0) + space * (ln.length - 1); let x = W / 2 - lw / 2; const y = 1440 + li * 98;
-    for (const w of ln) { cg.lineWidth = 16; cg.strokeStyle = '#000'; cg.strokeText(w[0], x, y); cg.fillStyle = w[2] ? '#ffd21f' : '#ffffff'; cg.fillText(w[0], x, y); x += cg.measureText(w[0]).width + space; }
+    const lw = ln.reduce((a, w) => a + cg.measureText(w[0]).width, 0) + space * (ln.length - 1); let x = W / 2 - lw / 2; const y = 1440 + li * CAP[3];
+    for (const w of ln) { cg.lineWidth = CAP[4]; cg.strokeStyle = '#000'; cg.strokeText(w[0], x, y); cg.fillStyle = w[2] ? '#ffd21f' : '#ffffff'; cg.fillText(w[0], x, y); x += cg.measureText(w[0]).width + space; }
   });
   capTex.needsUpdate = true;
 }
