@@ -1,0 +1,2 @@
+{ "name": "ex-wedding-short", "private": true, "type": "module",
+  "dependencies": { "puppeteer-core": "25.12.0", "three": "0.185.1", "@fontsource/anton": "*", "@fontsource/montserrat": "*" } }

@@ -1,0 +1,11 @@
+<!doctype html><html><body style="margin:0;background:#cdbfa8"><canvas id="c" width="2560" height="1100"></canvas>
+<script type="module">
+import { drawChar, CAST, CW, CH } from './characters.js';
+const c = document.getElementById('c').getContext('2d');
+const tmp = Object.assign(document.createElement('canvas'), { width: CW, height: CH }), tc = tmp.getContext('2d');
+const poses = { mc: { expr: 'awkward', arms: 'hold', prop: 'card' }, buddy: { expr: 'neutral', arms: 'down' }, ex1: { expr: 'confused' }, ex2: { expr: 'laugh', arms: 'clap' },
+  ex3: { expr: 'awkward', arms: 'shrug' }, ex4: { expr: 'shock' }, bride: { expr: 'smug', arms: 'mic', prop: 'mic' }, groom: { expr: 'confused', arms: 'cover' }, dj: { expr: 'laugh', arms: 'point' }, g1: { expr: 'shock' } };
+let i = 0; for (const [k, p] of Object.entries(poses)) { drawChar(tc, CAST[k], { t: 0.3, ...p }); c.drawImage(tmp, (i % 10) * 256, 40, 256, 512); i++; }
+i = 0; for (const k of ['g2','g3','g4','g5','g6','mc']) { drawChar(tc, CAST[k], { t: 0.3, expr: ['neutral','laugh','smug','confused','angry','shock'][i], arms: ['glass','down','hips','down','down','wave'][i], prop: i===0?'glass':null }); c.drawImage(tmp, i * 256, 570, 256, 512); i++; }
+window.done = true;
+</script></body></html>
