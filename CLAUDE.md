@@ -38,3 +38,14 @@ The reference build is `ex-wedding/` ("My ex invited me to her wedding"): copy i
 ## Working with the owner
 - They want speed: give time estimates up front, work on things in parallel, and only re-render what changed (every frame is a pure function of t, so short spans can be re-rendered and spliced).
 - Don't spend Higgsfield credits without quoting the price first.
+
+## When the owner gives a script and voice files: do this without asking
+1. Copy `ex-wedding/` as the starting point for the new project folder (`<slug>/`): `lib.js`, `render.mjs`, `index.html`, `characters.js`, `film.js`, `tools/`. Run `npm install` there (`three`, `puppeteer-core`, `@fontsource/montserrat`). Chromium is at `/opt/pw-browsers/chromium-*/chrome-linux64/chrome`.
+2. Join the voice files into `audio/voice.wav` in script order and get word timings with `tools/words.py` (faster-whisper; check that no words were skipped).
+3. Design the cast in `characters.js` and build the 3D set for the story in `film.js`.
+4. Write the shot list in `film.js` timed to the words (a new shot about every 2 s), with transitions designed into the camera moves as described above. Render draft stills, review them, and send the owner 3-4 preview images early.
+5. Mix the audio with `tools/mix.py`: music bed plus sound effects from Epidemic Sound through Higgsfield, mastered to -14 LUFS.
+6. Tell the owner the render time, then render in parallel chunks (`tools/render_final.sh`: 4 at a time, `--n=4 --msaa=0`, detached so it survives the 2-hour background limit). Assemble with `tools/assemble.py`: 60 fps, 20 Mbps, with the mix.
+7. Verify the file, look at frames from every transition, send the MP4, commit and push.
+
+Render speed on the cloud machine (4 CPUs, software WebGL) is about 1.6 s per frame across 4 workers, so a 60 s video takes about 1 h 40 min. Build first, test on stills, and render the full video once.

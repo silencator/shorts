@@ -539,7 +539,7 @@ export function renderAt(t, n = 1) {
   bloom.render(renderer, accum, accum, 0, false);
   grade.material.uniforms.seed.value = (t * 60) % 97;
   const tr = transAt(s, t); grade.material.uniforms.blur.value = tr.blur; grade.material.uniforms.zoomB.value = tr.zoom;
-  grade.material.uniforms.exposure.value = (mood === 'disco' ? 1.1 : 1.0) * (1 + tr.flash) * smooth(seg(t, 0, 0.08)) * (1 - smooth(seg(t, total - 0.35, total)));
+  grade.material.uniforms.exposure.value = (mood === 'disco' ? 1.1 : 1.0) * (1 + tr.flash);   // house rule: no fade-in or fade-out
   renderer.setRenderTarget(null); grade.render(renderer);
 }
 window.renderAt = renderAt; window.total = total; window.__dbg = { dots, camera, scene };
