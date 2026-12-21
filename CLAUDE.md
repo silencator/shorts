@@ -49,3 +49,11 @@ The reference build is `ex-wedding/` ("My ex invited me to her wedding"): copy i
 7. Verify the file, look at frames from every transition, send the MP4, commit and push.
 
 Render speed on the cloud machine (4 CPUs, software WebGL) is about 1.6 s per frame across 4 workers, so a 60 s video takes about 1 h 40 min. Build first, test on stills, and render the full video once.
+
+## Script structure (every script, about 60 s)
+The owner's script format. Every Short follows these four parts, labelled in SCRIPT.md:
+1. **Hook**: a surprising question or problem, in the first line.
+2. **Build**: two or three details that raise the stakes.
+3. **Explanation**: the clever fix or the reveal, shown on screen (phone, text bubbles, a label, a diagram).
+4. **Payoff**: the answer to the opening question.
+Mark every voice line MALE or FEMALE with the speaker's name, and number the voice files in order (01_narrator, 02_neighbor, ...) so the owner can record them separately in ElevenLabs.
