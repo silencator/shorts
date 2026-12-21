@@ -14,6 +14,11 @@ want = [int(x) for x in open('out/patch_frames.txt').read().split()]
 missing = [f for f in want if f not in patch]
 assert not missing, f'{len(missing)} patch frames missing, e.g. {missing[:5]}'
 
+# re-rendered span for the Kayla bride line (captions + mouth re-synced): frames 1464..1781
+B0, B1 = 1464, 1782
+assert os.path.exists('out/bride_a.mp4') and os.path.exists('out/bride_b.mp4'), 'bride span missing'
+with open('out/bride_list.txt', 'w') as f: f.write("file 'bride_a.mp4'\nfile 'bride_b.mp4'\n")
+bdec = subprocess.Popen(['ffmpeg', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', 'out/bride_list.txt', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE)
 dec = subprocess.Popen(['ffmpeg', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', 'out/chunks/list.txt', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE)
 out = 'out/ex-wedding-final.mp4'
 enc = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
@@ -25,7 +30,9 @@ n = 0
 while True:
     buf = dec.stdout.read(FB)
     if len(buf) < FB: break
-    if n in patch:
+    if B0 <= n < B1:
+        buf = bdec.stdout.read(FB); assert len(buf) == FB
+    elif n in patch:
         buf = subprocess.run(['ffmpeg', '-v', 'error', '-i', patch[n], '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True).stdout
         assert len(buf) == FB
     enc.stdin.write(buf); n += 1
