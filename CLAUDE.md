@@ -7,7 +7,7 @@ These are the owner's standing rules. Apply them to every new Short without bein
 
 **The owner's routine:** they start a new chat, send the script and the voice files, and expect the video made with all of this, without re-explaining anything. Do it.
 
-The reference build is `ex-wedding/` ("My ex invited me to her wedding"): copy its pipeline, not its story.
+The reference build is `gummy-bears/` ("13 years of green gummy bears"), approved by the owner as perfect: copy its pipeline, rhythm, transitions and sound, not its story. (`ex-wedding/` was the first build.)
 
 ## Format and delivery
 - Vertical 9:16, 1080x1920, **60 fps, 20 Mbps** H.264, AAC audio, mastered to about -14 LUFS (true peak under -1.5 dB).
@@ -34,7 +34,7 @@ The reference build is `ex-wedding/` ("My ex invited me to her wedding"): copy i
 - Design the transitions **before** the final render, not as a fix afterwards.
 
 ## Sound
-- Voice sets the clock; never speed up or pitch the voice. Shorten pauses if a take is too long.
+- Voice sets the clock; never change its pitch. If the take feels slow, do what gummy-bears did (the owner loved it): trim pauses over 0.24 s down to 0.24 s, then speed up with pitch-preserving `atempo` (1.15x there), and re-check with faster-whisper that every word is still there.
 - Music bed ducked under the voice, a sound for every visible action (whooshes on whips, crowd reactions, etc.), and a moment of silence where the story calls for it.
 - Licensed music and sound effects come from the Epidemic Sound catalog through Higgsfield (downloads use no credits).
 
@@ -47,15 +47,15 @@ The reference build is `ex-wedding/` ("My ex invited me to her wedding"): copy i
 - Don't spend Higgsfield credits without quoting the price first.
 
 ## When the owner gives a script and voice files: do this without asking
-1. Copy `ex-wedding/` as the starting point for the new project folder (`<slug>/`): `lib.js`, `render.mjs`, `index.html`, `characters.js`, `film.js`, `tools/`. Run `npm install` there (`three`, `puppeteer-core`, `@fontsource/montserrat`). Chromium is at `/opt/pw-browsers/chromium-*/chrome-linux64/chrome`.
+1. Copy `gummy-bears/` as the starting point for the new project folder (`<slug>/`): `lib.js`, `render.mjs`, `index.html`, `characters.js`, `parts/` (head, set, shots, post; `tools/build.sh` joins them into `film.js`), `tools/`. Run `npm install` there (`three`, `puppeteer-core`, `@fontsource/montserrat`). Chromium is at `/opt/pw-browsers/chromium-*/chrome-linux64/chrome`.
 2. Join the voice files into `audio/voice.wav` in script order and get word timings with `tools/words.py` (faster-whisper; check that no words were skipped).
 3. Design the cast in `characters.js` and build the 3D set for the story in `film.js`.
 4. Write the shot list in `film.js` timed to the words (a new shot about every 2 s), with transitions designed into the camera moves as described above. Render draft stills, review them, and send the owner 3-4 preview images early.
 5. Mix the audio with `tools/mix.py`: music bed plus sound effects from Epidemic Sound through Higgsfield, mastered to -14 LUFS.
-6. Tell the owner the render time, then render in parallel chunks (`tools/render_final.sh`: 4 at a time, `--n=4 --msaa=0`, detached so it survives the 2-hour background limit). Assemble with `tools/assemble.py`: 60 fps, 20 Mbps, with the mix.
+6. Run `node render.mjs --cuts` (writes `out/cuts.json`, which mix.py uses for a sound on every transition). Tell the owner the render time, then render in parallel frame-aligned chunks (`tools/render_final.sh`: 4 at a time, `--n=4 --msaa=0`, detached so it survives the 2-hour background limit). Assemble with `tools/assemble.py`: 60 fps, 20 Mbps, with the mix.
 7. Verify the file, look at frames from every transition, send the MP4, commit and push.
 
-Render speed on the cloud machine (4 CPUs, software WebGL) is about 1.6 s per frame across 4 workers, so a 60 s video takes about 1 h 40 min. Build first, test on stills, and render the full video once.
+Render speed on the cloud machine (4 CPUs, software WebGL) is about 2.8 s per frame per worker, so about 0.7 s per frame with 4 workers: an 82 s video (4950 frames) took about 1 h 35 min. Don't render test stills while the final render runs: it slows the render. Build first, test on stills, and render the full video once.
 
 ## Script structure (every script, about 60 s)
 The owner's script format. Every Short follows these four parts, labelled in SCRIPT.md:
