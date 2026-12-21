@@ -74,6 +74,15 @@ place(S('gasp'), 40.3, src_from=0.35, dur=2.2, gain_db=-8, fade_in=0.05, fade_ou
 place(S('scratch'), 47.15, src_from=0.0, dur=0.62, gain_db=-5, fade_in=0.0, fade_out=0.06)    # music stops -> "Silence."
 place(S('laugh'), 53.15, src_from=0.0, dur=3.2, gain_db=-11, fade_in=0.05, fade_out=0.9)      # "Everyone laughed"
 
+# --- transition whooshes (cut times read from film.js TRANS, so picture and sound never drift apart) ---
+import re
+_tr = open(os.path.join(os.path.dirname(__file__), '..', 'film.js')).read().split('export const TRANS')[1].split('};')[0]
+whoosh, zw = S('whoosh'), S('zoomwhoosh')
+for t, kind in re.findall(r"(\d+\.\d+): \['(whip|zoom)'", _tr):
+    t = float(t)
+    if kind == 'whip': place(whoosh, t - 0.70, src_from=0.0, dur=1.05, gain_db=-11, fade_in=0.0, fade_out=0.3)   # peak lands on the cut
+    else: place(zw, t - 0.80, src_from=0.0, dur=1.3, gain_db=-11, fade_in=0.0, fade_out=0.4)
+
 mix = voice + bus
 peak = np.abs(mix).max()
 if peak > 0.98: mix *= 0.98 / peak

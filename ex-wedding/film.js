@@ -385,6 +385,30 @@ const SHOTS = [
 export const total = 61.6;
 SHOTS.forEach((s, i) => { s.t0 = s.at; s.dur = (SHOTS[i + 1]?.at ?? total) - s.at; s.mood ??= 'warm'; });
 const shotAt = (t) => { let s = SHOTS[0]; for (const x of SHOTS) if (t >= x.at) s = x; return s; };
+
+// ---------- transitions (like the reference: blurred whip pans + push-through zooms; some hard cuts stay for punch) ----------
+// key = cut time (a SHOTS .at), value = [type, dir]. whip: camera snaps sideways, frame smears, next shot comes out of the smear.
+// zoom: camera punches forward into the cut with radial blur + a light flash, next shot keeps pushing in.
+export const TRANS = { 2.4: ['zoom'], 3.95: ['whip', 1], 9.15: ['whip', -1], 11.15: ['zoom'], 17.2: ['zoom'], 19.45: ['whip', 1], 20.95: ['zoom'],
+  23.4: ['whip', -1], 30.9: ['whip', 1], 32.2: ['zoom'], 36.9: ['whip', -1], 39.15: ['whip', 1], 41.4: ['zoom'], 48.6: ['whip', 1],
+  50.1: ['whip', -1], 52.9: ['whip', 1], 55.4: ['zoom'], 58.0: ['zoom'], 59.2: ['whip', -1] };
+export const T_OUT = 0.14, T_IN = 0.16;
+const NONE = { yaw: 0, push: 0, fov: 1, blur: 0, zoom: 0, flash: 0 };
+function transAt(s, ts) {
+  const i = SHOTS.indexOf(s), next = SHOTS[i + 1], o = { ...NONE };
+  const tin = TRANS[s.at], tout = next && TRANS[next.at];
+  if (tout && ts > next.at - T_OUT) {
+    const f = seg(ts, next.at - T_OUT, next.at), e = f * f;
+    if (tout[0] === 'whip') { o.yaw = tout[1] * 0.6 * e; o.blur = 0.16 * f * f; }
+    else { o.push = 0.9 * e; o.fov = 1 - 0.3 * e; o.zoom = 0.2 * e; o.flash = 0.45 * e; }
+  }
+  if (tin && ts < s.at + T_IN) {
+    const x = seg(ts, s.at, s.at + T_IN), g = (1 - x) ** 3;
+    if (tin[0] === 'whip') { o.yaw = -tin[1] * 0.6 * g; o.blur = 0.16 * (1 - x) ** 2; }
+    else { o.push = -0.5 * g; o.fov = 1 + 0.22 * g; o.zoom = 0.2 * (1 - x) ** 2; o.flash = 0.45 * (1 - x) ** 2; }
+  }
+  return o;
+}
 const R = (v, tl, t) => (typeof v === 'function' ? v(tl, t) : v);
 const moodAt = (s, t) => R(s.mood, t - s.t0, t);
 
@@ -422,8 +446,11 @@ function drawPeople(t, s) {
 }
 function shoot(t, s, u, k, n) {
   const p = easeInOut(u), c = s.cam;
-  eye.copy(c.a).lerp(c.b, p); lookV.copy(c.look); if (c.lookB) lookV.lerp(c.lookB, p); camera.fov = c.fov;
-  camera.position.copy(eye); camera.up.set(0, 1, 0); camera.lookAt(lookV); camera.updateMatrixWorld(); camera.updateProjectionMatrix();
+  eye.copy(c.a).lerp(c.b, p); lookV.copy(c.look); if (c.lookB) lookV.lerp(c.lookB, p);
+  const tr = transAt(s, t); camera.fov = c.fov * tr.fov;
+  if (tr.push) { const fw = lookV.clone().sub(eye).normalize(); eye.addScaledVector(fw, tr.push); lookV.addScaledVector(fw, tr.push); }
+  camera.position.copy(eye); camera.up.set(0, 1, 0); camera.lookAt(lookV); if (tr.yaw) camera.rotateY(-tr.yaw);
+  camera.updateMatrixWorld(); camera.updateProjectionMatrix();
   if (n === 1) return;
   const F = eye.distanceTo(c.focus), a = Math.sqrt(halton(k + 1, 2)) * c.ap, b = halton(k + 1, 3) * Math.PI * 2, lx = Math.cos(b) * a, ly = Math.sin(b) * a;
   right.setFromMatrixColumn(camera.matrixWorld, 0); up.setFromMatrixColumn(camera.matrixWorld, 1);
@@ -474,14 +501,21 @@ const addPass = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { tex: {
   fragmentShader: 'uniform sampler2D tex; uniform float w; varying vec2 vUv; void main() { gl_FragColor = vec4(texture2D(tex, vUv).rgb * w, 1.0); }',
   blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation, depthTest: false, depthWrite: false, transparent: true }));
 const bloom = new UnrealBloomPass(new THREE.Vector2(W, H), 0.5, 0.5, 1.6);
-const grade = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { tex: { value: accum.texture }, cap: { value: capTex }, seed: { value: 0 }, exposure: { value: 1 } }, vertexShader: vert,
-  fragmentShader: `uniform sampler2D tex, cap; uniform float seed, exposure; varying vec2 vUv;
+const grade = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { tex: { value: accum.texture }, cap: { value: capTex }, seed: { value: 0 }, exposure: { value: 1 }, blur: { value: 0 }, zoomB: { value: 0 } }, vertexShader: vert,
+  fragmentShader: `uniform sampler2D tex, cap; uniform float seed, exposure, blur, zoomB; varying vec2 vUv;
     float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + seed) * 43758.5453); }
     vec3 aces(vec3 x) { return clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
     vec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
     void main() {
       vec2 d = vUv - 0.5; float ca = dot(d, d) * 0.01;
-      vec3 c = vec3(texture2D(tex, vUv + d * ca).r, texture2D(tex, vUv).g, texture2D(tex, vUv - d * ca).b) * exposure;
+      vec3 c;
+      if (blur + zoomB > 0.0005) {   // transition smear: 32 taps along x (whip) and toward the centre (zoom), with a little colour split
+        c = vec3(0.0);
+        for (int i = 0; i < 32; i++) { float o = (float(i) + h(vUv * 300.0 + float(i)) ) / 32.0;
+          vec2 q = vUv + vec2((o - 0.5) * blur, 0.0) - d * zoomB * o;
+          c += vec3(texture2D(tex, q + d * ca * 3.0).r, texture2D(tex, q).g, texture2D(tex, q - d * ca * 3.0).b); }
+        c *= exposure / 32.0;
+      } else c = vec3(texture2D(tex, vUv + d * ca).r, texture2D(tex, vUv).g, texture2D(tex, vUv - d * ca).b) * exposure;
       c = aces(c);
       c *= mix(1.0, 0.55, smoothstep(0.3, 0.95, length(d * vec2(1.25, 0.8)) * 1.4));
       c = srgb(c);
@@ -504,7 +538,8 @@ export function renderAt(t, n = 1) {
   }
   bloom.render(renderer, accum, accum, 0, false);
   grade.material.uniforms.seed.value = (t * 60) % 97;
-  grade.material.uniforms.exposure.value = (mood === 'disco' ? 1.1 : 1.0) * smooth(seg(t, 0, 0.08)) * (1 - smooth(seg(t, total - 0.35, total)));
+  const tr = transAt(s, t); grade.material.uniforms.blur.value = tr.blur; grade.material.uniforms.zoomB.value = tr.zoom;
+  grade.material.uniforms.exposure.value = (mood === 'disco' ? 1.1 : 1.0) * (1 + tr.flash) * smooth(seg(t, 0, 0.08)) * (1 - smooth(seg(t, total - 0.35, total)));
   renderer.setRenderTarget(null); grade.render(renderer);
 }
 window.renderAt = renderAt; window.total = total; window.__dbg = { dots, camera, scene };
