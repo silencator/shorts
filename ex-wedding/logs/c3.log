@@ -1,6 +1,0 @@
-[page] warn [.WebGL-0x12fc00363600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
-GPU: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver) <- software rendering: it works, but slowly. Use --n=4 for previews.
-[page] warn [.WebGL-0x12fc00363600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
-[page] warn [.WebGL-0x12fc00363600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
-[page] warn [.WebGL-0x12fc00363600]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
-frame 30/462  194 s, about 2799 s left
