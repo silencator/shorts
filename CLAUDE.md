@@ -24,6 +24,7 @@ The reference build is `ex-wedding/` ("My ex invited me to her wedding"): copy i
 - **No fade-in from black, no fade-out, no black frames.** Frame 1 is the first scene at full brightness.
 - **No glitches**: no flicker, frame jumps, popping objects or mismatched frames at splice points.
 - **No basic or boring transitions**: no slide-left/slide-right, no generic effect pasted on every cut.
+- **No hard cuts at all.** Every cut is a camera move that carries you into the next shot, so the film feels like a loop going in and out: push through (to a closer shot or the same subject), pull back (to a wider shot), or a whip toward where the next subject is (wife left, husband right). Mix them; don't whip every cut. (`gummy-bears/parts/shots.part.js` `kindOf` assigns them automatically.)
 - Make the video feel like one continuous camera: transitions come from the camera direction itself.
   - Keep the movement direction consistent from shot to shot; a cut continues the direction the camera is already moving.
   - Use match cuts where the composition allows (wide to close on the same person, the push-in aiming at where they sit in the next shot).

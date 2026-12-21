@@ -79,13 +79,12 @@ for a, d in [(3.9, 0.9), (36.35, 0.9), (69.95, 1.2), (73.6, 2.6), (80.95, 1.0)]:
 place(hit, 61.95 - 0.19, src_from=0.0, dur=1.6, gain_db=-9, fade_in=0.0, fade_out=0.5)   # "13 years."
 place(hit, 50.3 - 0.19, src_from=0.0, dur=1.2, gain_db=-14, fade_in=0.0, fade_out=0.5)   # her face changes
 
-# --- transition whooshes and punch-ins (cut times read from film.js TRANS, so picture and sound never drift apart) ---
-import re
-_tr = open(os.path.join(os.path.dirname(__file__), '..', 'film.js')).read().split('export const TRANS')[1].split('};')[0]
-for t, kind in re.findall(r"(\d+\.\d+): \['(whip|zoom)'", _tr):
-    t = float(t)
-    if kind == 'whip': place(whoosh, t - 0.51, src_from=0.0, dur=0.95, gain_db=-12, fade_in=0.0, fade_out=0.3)   # peak lands on the cut
-    else: place(whoosh, t - 0.51, src_from=0.0, dur=0.95, gain_db=-14, fade_in=0.0, fade_out=0.3); place(hit, t - 0.19, src_from=0.0, dur=0.7, gain_db=-15, fade_in=0.0, fade_out=0.3)
+# --- a sound on every transition (out/cuts.json comes from `node render.mjs --cuts`, so picture and sound never drift apart) ---
+for t, kind in json.load(open(os.path.join(os.path.dirname(__file__), '..', 'out', 'cuts.json'))):
+    k = kind.split()[0]
+    if k == 'whip': place(whoosh, t - 0.51, src_from=0.0, dur=0.95, gain_db=-12, fade_in=0.0, fade_out=0.3)     # peak lands on the cut
+    elif k == 'zoom': place(whoosh, t - 0.51, src_from=0.0, dur=0.95, gain_db=-14, fade_in=0.0, fade_out=0.3); place(hit, t - 0.19, src_from=0.0, dur=0.7, gain_db=-15, fade_in=0.0, fade_out=0.3)
+    else: place(whoosh, t - 0.47, src_from=0.0, dur=0.9, gain_db=-19, fade_in=0.0, fade_out=0.35)                # soft air on push-throughs / pull-backs
 
 mix = voice + bus
 peak = np.abs(mix).max()

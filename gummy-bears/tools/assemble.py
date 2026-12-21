@@ -9,6 +9,9 @@ chunks = [f'out/chunks/c{k}.mp4' for k in range(8)]
 assert all(os.path.exists(c) for c in chunks), 'chunks missing'
 with open('out/chunks/list.txt', 'w') as f: f.writelines(f"file '{os.path.basename(c)}'\n" for c in chunks)
 patch = {round(float(os.path.basename(p)[1:-4]) * FPS): p for p in glob.glob('out/patch/t*.png')}
+if os.path.exists('out/patch_frames.txt'):
+    miss = [f for f in map(int, open('out/patch_frames.txt').read().split()) if f not in patch]
+    assert not miss, f'{len(miss)} transition frames missing, e.g. {miss[:5]}'
 dec = subprocess.Popen(['ffmpeg', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', 'out/chunks/list.txt', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE)
 out = 'out/gummy-bears-final.mp4'
 enc = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',

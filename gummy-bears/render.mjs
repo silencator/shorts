@@ -36,6 +36,7 @@ const gpu = await page.evaluate(() => { const gl = document.createElement('canva
 console.log('GPU:', gpu, /swiftshader|llvmpipe|software/i.test(gpu) ? '<- software rendering: it works, but slowly. Use --n=4 for previews.' : '');
 
 const total = await page.evaluate('window.total');
+if (args.cuts) { fs.mkdirSync('out', { recursive: true }); fs.writeFileSync('out/cuts.json', JSON.stringify(await page.evaluate('window.__cuts'))); console.log('cuts -> out/cuts.json'); await browser.close(); server.close(); process.exit(0); }   // --cuts: list every cut + its transition (mix.py reads it)
 const N = +(args.n || 16);
 const grab = async (t) => Buffer.from(await page.evaluate((tt, n) => { window.renderAt(tt, n); return document.getElementById('stage').toDataURL('image/png').split(',')[1]; }, t, N), 'base64');
 

@@ -142,24 +142,49 @@ const shotAt = (t) => { let s = SHOTS[0]; for (const x of SHOTS) if (t >= x.at) 
 
 // ---------- transitions: designed into the camera. Whips only where the story turns sideways, punch-ins only on the 3 big beats ----------
 export const TRANS = { 8.65: ['whip', 1], 23.3: ['zoom'], 24.3: ['whip', 1], 39.1: ['whip', 1], 52.1: ['whip', 1], 53.55: ['zoom'], 61.95: ['zoom'] };
-export const T_OUT = 0.12, T_IN = 0.15;
+// No hard cuts: every cut is a camera move that carries you into the next shot (owner's rule: "every transition sends you somewhere").
+//  push  - next shot is closer / same subject: fly forward through the cut and keep going
+//  pull  - next shot is wider: fly back through the cut and land in the wide
+//  whip  - next shot is the other person / another part of the room: whip toward where it is (wife left, husband right)
+//  zoom  - the 3 big punch-ins (in TRANS above)
+export const T_OUT = 0.2, T_IN = 0.25, W_OUT = 0.12, W_IN = 0.15;
+const camDist = (c, p) => c[p].distanceTo(c.look);
+function kindOf(s, n) {
+  if (TRANS[n.at]) return TRANS[n.at];
+  const dx = n.cam.look.x - s.cam.look.x;
+  if (Math.abs(dx) > 0.6) return ['whip', Math.sign(dx)];
+  const ds = camDist(s.cam, 'b'), dn = camDist(n.cam, 'a');
+  return dn > ds * 1.15 ? ['pull'] : ['push'];
+}
+SHOTS.forEach((s, i) => { if (SHOTS[i + 1]) SHOTS[i + 1].tin = kindOf(s, SHOTS[i + 1]); });
 const NONE = { yaw: 0, push: 0, fov: 1, blur: 0, zoom: 0, flash: 0 };
 function transAt(s, ts) {
   const i = SHOTS.indexOf(s), next = SHOTS[i + 1], o = { ...NONE };
-  const tin = TRANS[s.at], tout = next && TRANS[next.at];
+  const tin = s.tin, tout = next && next.tin;
   const macro = s.key === KEY.table;
-  if (tout && ts > next.at - T_OUT) {
-    const f = seg(ts, next.at - T_OUT, next.at), e = f * f;
-    if (tout[0] === 'whip') { o.yaw = tout[1] * 0.5 * e; o.blur = 0.12 * f * f; }
-    else { o.push = (macro ? 0.04 : 0.35) * e; o.fov = 1 - 0.22 * e; o.zoom = 0.14 * e; o.flash = 0.25 * e; }
+  if (tout) {
+    const fast = tout[0] === 'whip' || tout[0] === 'zoom', w = fast ? W_OUT : T_OUT;
+    if (ts > next.at - w) {
+      const f = seg(ts, next.at - w, next.at), e = f * f, d = camDist(s.cam, 'b');
+      if (tout[0] === 'whip') { o.yaw = tout[1] * 0.5 * e; o.blur = 0.12 * f * f; }
+      else if (tout[0] === 'zoom') { o.push = (macro ? 0.04 : 0.35) * e; o.fov = 1 - 0.22 * e; o.zoom = 0.14 * e; o.flash = 0.25 * e; }
+      else if (tout[0] === 'push') { o.push = 0.22 * d * e; o.fov = 1 - 0.12 * e; o.zoom = 0.05 * e; }
+      else { o.push = -0.2 * d * e; o.fov = 1 + 0.1 * e; o.zoom = 0.04 * e; }
+    }
   }
-  if (tin && ts < s.at + T_IN) {
-    const x = seg(ts, s.at, s.at + T_IN), g = (1 - x) ** 3;
-    if (tin[0] === 'whip') { o.yaw = -tin[1] * 0.5 * g; o.blur = 0.12 * (1 - x) ** 2; }
-    else { o.push = -(macro ? 0.02 : 0.2) * g; o.fov = 1 + 0.16 * g; o.zoom = 0.14 * (1 - x) ** 2; o.flash = 0.25 * (1 - x) ** 2; }
+  if (tin) {
+    const fast = tin[0] === 'whip' || tin[0] === 'zoom', w = fast ? W_IN : T_IN;
+    if (ts < s.at + w) {
+      const x = seg(ts, s.at, s.at + w), g = (1 - x) ** 3, d = camDist(s.cam, 'a');
+      if (tin[0] === 'whip') { o.yaw = -tin[1] * 0.5 * g; o.blur = 0.12 * (1 - x) ** 2; }
+      else if (tin[0] === 'zoom') { o.push = -(macro ? 0.02 : 0.2) * g; o.fov = 1 + 0.16 * g; o.zoom = 0.14 * (1 - x) ** 2; o.flash = 0.25 * (1 - x) ** 2; }
+      else if (tin[0] === 'push') { o.push = -0.18 * d * g; o.fov = 1 + 0.1 * g; o.zoom = 0.05 * (1 - x) ** 2; }
+      else { o.push = 0.16 * d * g; o.fov = 1 - 0.08 * g; o.zoom = 0.04 * (1 - x) ** 2; }
+    }
   }
   return o;
 }
+window.__cuts = SHOTS.slice(1).map((s) => [s.at, s.tin.join(' ')]);
 const R = (v, tl, t) => (typeof v === 'function' ? v(tl, t) : v);
 const moodAt = (s, t) => R(s.mood, t - s.t0, t);
 
