@@ -1,6 +1,8 @@
 """Join the render chunks, drop in any re-rendered frames, encode the final MP4 with the mix.
 python3 tools/assemble.py   ->  out/the-lump-final.mp4   (1080x1920, 60 fps, 20 Mbps H.264, AAC 320k)
 Patch frames: out/patch/t<seconds>.png replaces the frame at round(t*60) (re-render only what changed)."""
+# Colours: render.mjs writes the chunks with the BT.601 matrix but tags them BT.709, so they are read back as 601 here and the final is converted to real BT.709
+# (otherwise colours drift, and patched PNG frames do not match their neighbours).
 import os, glob, subprocess
 os.chdir(os.path.join(os.path.dirname(__file__), '..'))
 W, H, FPS, TOTAL = 1080, 1920, 60, 4040
@@ -12,10 +14,10 @@ patch = {round(float(os.path.basename(p)[1:-4]) * FPS): p for p in glob.glob('ou
 if os.path.exists('out/patch_frames.txt'):
     miss = [f for f in map(int, open('out/patch_frames.txt').read().split()) if f not in patch]
     assert not miss, f'{len(miss)} transition frames missing, e.g. {miss[:5]}'
-dec = subprocess.Popen(['ffmpeg', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', 'out/chunks/list.txt', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE)
+dec = subprocess.Popen(['ffmpeg', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', 'out/chunks/list.txt', '-vf', 'setparams=colorspace=smpte170m,scale', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE)
 out = 'out/the-lump-final.mp4'
 enc = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
-    '-i', 'audio/mix.wav', '-map', '0:v', '-map', '1:a',
+    '-i', 'audio/mix.wav', '-map', '0:v', '-map', '1:a', '-vf', 'scale=out_color_matrix=bt709:out_range=tv',
     '-c:v', 'libx264', '-preset', 'medium', '-b:v', '20M', '-maxrate', '20M', '-bufsize', '40M', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-r', str(FPS),
     '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
     '-af', 'volume=-0.35dB', '-c:a', 'aac', '-b:a', '320k', '-ar', '48000', '-shortest', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
