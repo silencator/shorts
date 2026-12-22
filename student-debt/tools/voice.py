@@ -1,8 +1,8 @@
-"""voice_original.mp3 -> voice.wav: pauses over 0.24 s trimmed to 0.24 s (one comic beat kept longer), then 1.2x with pitch kept."""
+"""voice_original.mp3 -> voice.wav: pauses over 0.24 s trimmed to 0.24 s (six emotional beats kept longer), then 1.18x with pitch kept."""
 import subprocess, re, os
 os.chdir(os.path.join(os.path.dirname(__file__), '..'))
-SRC, GAP, SPEED = 'audio/src/voice_original.mp3', 0.24, 1.2
-KEEP = {38.925: 9, 39.9877: 9, 54.697: 9, 55.8455: 9}   # the beats around COMFY! and Slowly
+SRC, GAP, SPEED = 'audio/src/voice_original.mp3', 0.24, 1.18
+KEEP = {38.449: 9, 55.122: 9, 58.188: 9, 67.911: 9, 75.558: 9, 78.233: 9}   # before the reveal, around 'he sold it to erase my student debt', after 'guilty', and the last two lines
 err = subprocess.run(['ffmpeg','-hide_banner','-i',SRC,'-af','silencedetect=-38dB:d=0.24','-f','null','-'],capture_output=True,text=True).stderr
 st = [float(x) for x in re.findall(r'silence_start: ([\d.]+)', err)]; en = [float(x) for x in re.findall(r'silence_end: ([\d.]+)', err)]
 dur = float(subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',SRC],capture_output=True,text=True).stdout)

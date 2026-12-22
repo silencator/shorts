@@ -5,7 +5,7 @@ Patch frames: out/patch/t<seconds>.png replaces the frame at round(t*60) (re-ren
 # (otherwise colours drift, and patched PNG frames do not match their neighbours).
 import os, glob, subprocess
 os.chdir(os.path.join(os.path.dirname(__file__), '..'))
-W, H, FPS, TOTAL = 1080, 1920, 60, 4040
+W, H, FPS, TOTAL = 1080, 1920, 60, 4016
 FB = W * H * 3
 chunks = [f'out/chunks/c{k}.mp4' for k in range(8)]
 assert all(os.path.exists(c) for c in chunks), 'chunks missing'
