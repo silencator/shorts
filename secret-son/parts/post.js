@@ -28,7 +28,7 @@ const grade = new FullScreenQuad(new THREE.ShaderMaterial({ uniforms: { tex: { v
       gl_FragColor = vec4(c, 1.0); }`, depthTest: false, depthWrite: false }));
 
 export function renderAt(t, n = 1) {
-  const s = shotAt(t), mood = moodAt(s, t);
+  const s = shotAt(t), mood = s.mood;
   drawCaption(t); pose(t, s); shoot(t, s, clamp((t - s.t0) / s.dur), 0, 1);
   drawPeople(t, s); const drawn = new Set(Object.keys(posed));
   renderer.setRenderTarget(accum); renderer.setClearColor(0x000000, 1); renderer.clear();
@@ -45,7 +45,7 @@ export function renderAt(t, n = 1) {
   bloom.render(renderer, accum, accum, 0, false);
   grade.material.uniforms.seed.value = (t * 60) % 97;
   const tr = transAt(s, t); grade.material.uniforms.blur.value = tr.blur; grade.material.uniforms.zoomB.value = tr.zoom;
-  grade.material.uniforms.exposure.value = (1 + tr.flash); grade.material.uniforms.sepia.value = mood === 'flash' ? 1 : 0;   // house rule: no fade-in or fade-out
+  grade.material.uniforms.exposure.value = (1 + tr.flash); grade.material.uniforms.sepia.value = mood === 'memory' ? 0.3 : 0;   // house rule: no fade-in or fade-out
   renderer.setRenderTarget(null); grade.render(renderer);
 }
 window.renderAt = renderAt; window.total = total; window.__dbg = { camera, scene };

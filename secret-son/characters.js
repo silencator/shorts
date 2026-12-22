@@ -8,39 +8,22 @@ const HX = 256, HY = 178, HR = 138;      // head centre and radius
 const SH_Y = 352;                         // shoulder line
 
 // ---------- people ----------
-const HUB = { hair: 'side', hairCol: '#4a2f1c', stubble: true }, WIFE = { hair: 'bob', hairCol: '#b5552a', lips: true, lash: true }, BR = { hair: 'bun', hairCol: '#e0b45a', lips: true, lash: true, lipCol: '#d8305a' };
+const HIM = { hair: 'messy', hairCol: '#3a2618' }, HER = { hair: 'long', hairCol: '#7a3a22', lips: true, lash: true };
 export const CAST = {
-  // the narrator
-  hub:   { ...HUB, outfit: 'casual', col: '#5b8fb0', pants: '#cdb98e', blazer: '#2f4a68' },          // the final brunch
-  hubT:  { ...HUB, outfit: 'suit', col: '#20222c', tie: '#20222c', bow: true },                       // black tie
-  hubH:  { ...HUB, outfit: 'casual', col: '#e8743a', pants: '#e9dfc4', floral: ['#ffe08a', '#fff4e0', '#3aa38c'] },   // beach formal
-  hubK:  { ...HUB, outfit: 'suit', col: '#7a2f3f', tie: '#e8c86a' },                                  // cocktail
-  hubD:  { ...HUB, outfit: 'casual', col: '#2f3a36', pants: '#23262e', knit: true },                  // the den
-  hubC:  { ...HUB, outfit: 'casual', col: '#3f7a5a', pants: '#33415c', knit: true },                  // cafe
-  hubB:  { ...HUB, outfit: 'casual', col: '#c8402e', pants: '#33415c', plaid: true, apron: true },     // barbecue
-  hubR:  { ...HUB, outfit: 'suit', col: '#33456b', tie: '#d8a23a' },                                  // restaurant
-  hubO:  { hair: 'oldman', hairCol: '#e4e1da', outfit: 'casual', col: '#8a6a4a', pants: '#4a4640', knit: true, glasses: true, stache: true },
-  // the wife
-  wife:  { ...WIFE, outfit: 'dress', col: '#6fae8c', floral: ['#fff4e0', '#ffd27a', '#f08a9a'], cardi: '#f3e6cc' },
-  wifeT: { ...WIFE, outfit: 'gown', col: '#8a1f3a' }, wifeH: { ...WIFE, outfit: 'dress', col: '#2f9fb0', floral: ['#ffe08a', '#ff8f6a', '#fff'], lei: true }, wifeK: { ...WIFE, outfit: 'dress', col: '#e0a52e', sparkle: true },
-  wifeV: { ...WIFE, outfit: 'casual', col: '#f0b8c4', pants: '#f0b8c4', robe: true, curlers: true },
-  wifeC: { ...WIFE, outfit: 'casual', col: '#d9783a', pants: '#3a4a6a', knit: true }, wifeB: { ...WIFE, outfit: 'dress', col: '#e8c23a', floral: ['#fff', '#e8743a', '#fff'] }, wifeR: { ...WIFE, outfit: 'dress', col: '#2f6e5f' },
-  wifeO: { ...WIFE, hair: 'granbun', hairCol: '#d9d6d2', outfit: 'casual', col: '#6fae8c', pants: '#54465e', knit: true, glasses: true, pearls: true },
-  // the bride
-  bride: { ...BR, tiara: true, outfit: 'bride', col: '#fdfaf4', veil: true },
-  brideL:{ ...BR, tiara: true, outfit: 'bride', col: '#fdfaf4', lei: true },
-  brideB:{ ...BR, tiara: true, outfit: 'dress', col: '#fdfaf4', sparkle: true, sash: 'BRIDE', veil: true },   // brunch
-  brideG:{ ...BR, hair: 'bunmess', outfit: 'casual', col: '#e85a9a', pants: '#3a3148', band: '#7be0e0' },     // straight from the gym
-  brideF:{ ...BR, outfit: 'gown', col: '#7a3fa8', sparkle: true, fur: '#f6efe6', pearls: true },              // overdressed at a barbecue
-  brideR:{ ...BR, outfit: 'gown', col: '#c8203c', pearls: true },
-  brideO:{ ...BR, hair: 'granbun', hairCol: '#eee6da', outfit: 'casual', col: '#c86aa0', pants: '#54465e', fur: '#f6efe6', pearls: true, glasses: true },
-  groom: { hair: 'quiff', hairCol: '#2b2018', outfit: 'suit', col: '#23262e', tie: '#23262e', bow: true, flower: true },
-  groomL:{ hair: 'quiff', hairCol: '#2b2018', outfit: 'casual', col: '#f4efe2', pants: '#d8c69c', lei: true },
-  // guests
-  g1: { hair: 'long', hairCol: '#3a2418', outfit: 'dress', col: '#d8709a', lips: true, lash: true }, g2: { hair: 'curly', hairCol: '#1f1a1a', outfit: 'suit', col: '#4a6a8a', tie: '#f0c04a' },
-  g3: { hair: 'bald', outfit: 'suit', col: '#6a5a8a', tie: '#f0e0c0', glasses: true, beard: '#5a4a3a' }, g4: { hair: 'pony', hairCol: '#d9a24a', outfit: 'dress', col: '#3f8fb0', lips: true, lash: true },
-  priest: { hair: 'oldman', hairCol: '#cfcac0', outfit: 'gown', col: '#2a2a32', stole: '#e8c86a', glasses: true },
-  ghostH: { hair: 'oldman', hairCol: '#e4e1da', outfit: 'casual', col: '#8fb4d8', pants: '#8fb4d8', glasses: true, stache: true, ghost: true }, ghostB: { ...BR, hair: 'granbun', hairCol: '#eee6da', outfit: 'casual', col: '#e0a8d0', pants: '#e0a8d0', fur: '#f6efe6', pearls: true, glasses: true, ghost: true },
+  him:   { ...HIM, outfit: 'casual', col: '#3f7f86', pants: '#3a4258', hood: true },                   // the narrator, the day of the message
+  himH:  { ...HIM, outfit: 'casual', col: '#d8923a', pants: '#3a4258', knit: true },                   // happy times
+  himK:  { ...HIM, outfit: 'casual', col: '#5a6f9a', pants: '#cdb98e', knit: true },                   // the next day
+  himP:  { ...HIM, outfit: 'casual', col: '#e9e2d2', pants: '#2f3a52', blazer: '#2f4a68' },             // the proposal
+  her:   { ...HER, outfit: 'dress', col: '#d8707a', floral: ['#fff4e0', '#ffd27a', '#fbe0e0'] },        // happy times
+  herK:  { ...HER, outfit: 'casual', col: '#b58ab0', pants: '#4a4a68', knit: true },                   // the next day
+  herP:  { ...HER, outfit: 'dress', col: '#3f8f86' },                                                   // the proposal
+  herM:  { ...HER, hair: 'pony', outfit: 'dress', col: '#f0c25a', cardi: '#f7ead2' },                   // years ago, with Sam
+  herB:  { ...HER, outfit: 'bride', col: '#fdfaf4', veil: true },                                       // the first wedding
+  sam:   { hair: 'curly', hairCol: '#8a4a2a', outfit: 'casual', col: '#e2503f', pants: '#3f6fa8', cheeks: true, star: true, k: 0.62 },
+  samR:  { hair: 'curly', hairCol: '#8a4a2a', outfit: 'casual', col: '#f2c531', pants: '#3f6fa8', cheeks: true, k: 0.62 },
+  ex:    { hair: 'side', hairCol: '#c89a5a', outfit: 'suit', col: '#33405a', tie: '#8fb4c8', flower: true },
+  bro:   { hair: 'quiff', hairCol: '#a87a48', outfit: 'casual', col: '#6f7f5a', pants: '#333', beard: '#a87a48' },
+  jewel: { hair: 'oldman', hairCol: '#d8d4cc', outfit: 'suit', col: '#2a2f42', tie: '#c9a04a', glasses: true },
 };
 
 // ---------- helpers ----------
@@ -78,7 +61,7 @@ const line = (c, pts, lw = LW, col = INK) => { c.beginPath(); c.moveTo(pts[0][0]
 export const ARMS = {
   down: [[12, 6], [12, 6]], hold: [[30, -100], [30, -100]], mic: [[12, 6], [25, -140]], wave: [[12, 6], [140, 172]],
   point: [[12, 6], [30, 64]], hips: [[40, -40], [40, -40]], shrug: [[50, 150], [50, 150]], cover: [[12, 6], [30, -128]],
-  glass: [[12, 6], [20, -95]], give: [[12, 6], [26, 58]], take: [[70, 80], [12, 6]], eat: [[12, 6], [20, -142]], read: [[34, -118], [34, -118]], zip: [[12, 6], [22, -150]], sneak: [[30, 70], [-10, -30]], guns: [[14, 122], [14, 122]], cheeks: [[116, 229], [116, 229]], up: [[135, 170], [135, 170]], heart: [[12, 6], [28, -112]], cross: [[26, -82], [26, -82]], ears: [[122, 222], [122, 222]], mug: [[12, 6], [24, -118]], raise: [[12, 6], [96, 160]], serve: [[26, -70], [26, -70]], clap: [[10, -80], [10, -80]], dance: [[120, 160], [20, 60]],
+  glass: [[12, 6], [20, -95]], give: [[12, 6], [26, 58]], take: [[70, 80], [12, 6]], eat: [[12, 6], [20, -142]], read: [[34, -118], [34, -118]], zip: [[12, 6], [22, -150]], sneak: [[30, 70], [-10, -30]], guns: [[14, 122], [14, 122]], cheeks: [[116, 229], [116, 229]], up: [[135, 170], [135, 170]], heart: [[12, 6], [28, -112]], cross: [[26, -82], [26, -82]], ears: [[122, 222], [122, 222]], mug: [[12, 6], [24, -118]], raise: [[12, 6], [96, 160]], serve: [[26, -70], [26, -70]], clap: [[10, -80], [10, -80]], dance: [[120, 160], [20, 60]], show: [[12, 6], [40, 140]], hugR: [[14, 4], [26, 118]], hugL: [[26, 118], [14, 4]], offer: [[30, -100], [26, 118]], reachR: [[12, 6], [26, 112]], reachL: [[26, 112], [12, 6]], heartL: [[28, -112], [12, 6]], heart2: [[28, -118], [28, -118]], push: [[24, -20], [24, -20]],
 };
 function armPts(side, a) {   // side -1 = character's right (screen left)
   const s = [HX + side * 92, SH_Y + 14], u = a[0] * Math.PI / 180, f = a[1] * Math.PI / 180;
@@ -137,9 +120,16 @@ function drawCasual(c, s, seed, p = {}) {
   if (s.plaid) { c.save(); c.globalAlpha = 0.35; for (let i = -3; i <= 3; i++) line(c, [[HX + i * 30, top + 16], [HX + i * 31, hem - 6]], i % 2 ? 12 : 5, '#1a0c0c'); for (let i = 0; i < 6; i++) line(c, [[HX - 98, top + 40 + i * 44], [HX + 98, top + 40 + i * 44]], i % 2 ? 12 : 5, '#1a0c0c'); c.restore();
     line(c, [[HX, top + 10], [HX, hem - 4]], 5); for (let i = 0; i < 5; i++) circle(c, HX, top + 50 + i * 52, 5, '#f2efe6', 2); poly(c, [[HX - 44, top - 2], [HX, top + 34], [HX + 44, top - 2], [HX + 30, top - 8], [HX - 30, top - 8]], s.col, true, 6); }
   if (s.zig) for (const [y, col] of [[top + 96, s.zig], [top + 128, '#7c2f16']]) { const z = []; for (let i = 0; i <= 12; i++) z.push([HX - 100 + i * 16.7, y + (i % 2 ? 18 : 0)]); line(c, z, 9, col); }
+  if (s.star) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 22 : 50; c.lineTo(HX + Math.cos(a) * r, top + 150 + Math.sin(a) * r); } c.closePath(); c.fillStyle = '#ffd86a'; c.fill(); c.lineWidth = 6; c.strokeStyle = INK; c.stroke(); }
   if (s.pearls) for (let i = 0; i <= 8; i++) { const a = Math.PI * (0.12 + 0.76 * i / 8); circle(c, HX + Math.cos(a) * 52, top + 2 + Math.sin(a) * 36, 7, '#fbf6ea', 3); }
   // trousers: two legs with a little gap, then shoes
   const P = s.pants || '#333';
+  if (p.sit || p.kneel) {
+    for (const d of [-1, 1]) { const kn = p.kneel && d > 0;
+      poly(c, [[HX + d * 4, hem - 4], [HX + d * 100, hem - 4], [HX + d * (kn ? 104 : 96), kn ? 812 : 770], [HX + d * (kn ? 30 : 12), kn ? 812 : 770]], P, true, 7);
+      if (kn) blob(c, [[HX + 26, 770], [HX + 108, 770], [HX + 112, 822], [HX + 22, 822]], P, true, 7);
+      else blob(c, [[HX + d * 8, 764], [HX + d * 100, 764], [HX + d * 108, 812], [HX + d * 6, 808]], '#f2efe6', true, 6); }
+    return; }
   poly(c, [[HX - 100, hem - 4], [HX - 4, hem - 4], [HX - 12 - stp, 950 - Math.max(0, lift)], [HX - 92 - stp, 950 - Math.max(0, lift)]], P, true, 7);
   poly(c, [[HX + 4, hem - 4], [HX + 100, hem - 4], [HX + 92 - stp, 950 - Math.max(0, -lift)], [HX + 12 - stp, 950 - Math.max(0, -lift)]], P, true, 7);
   if (!p.walk) poly(c, [[HX - 100, hem - 4], [HX + 100, hem - 4], [HX + 92, 950], [HX - 92, 950]], shade(c, P, HX - 100, hem, HX + 100, 950), false);
@@ -227,6 +217,8 @@ function drawFace(c, s, p) {
       case 'grin': c.beginPath(); c.ellipse(x + gx, ey + gy, 11, 15, 0, 0, Math.PI * 2); c.fillStyle = INK; c.fill(); brow(x, ey - 40 - (side > 0 ? 10 : 0), side * -3, side); break;
       case 'bored': circle(c, x + gx, ey + 2 + gy, 16, '#fff', 6); circle(c, x + gx, ey + 8 + gy, 7, INK, 0); c.fillStyle = '#efe9de'; c.fillRect(x - 25, ey - 26, 50, 28); line(c, [[x - 22, ey + 2], [x + 22, ey + 2]], 7); brow(x, ey - 30, 0, side); break;
       case 'sad': c.beginPath(); c.ellipse(x + gx, ey + 2 + gy, 10, 13, 0, 0, Math.PI * 2); c.fillStyle = INK; c.fill(); brow(x, ey - 36, -9, side); break;
+      case 'soft': case 'teary': c.beginPath(); c.ellipse(x + gx, ey + 2 + gy, 11, 14, 0, 0, Math.PI * 2); c.fillStyle = INK; c.fill(); circle(c, x + gx + 4, ey - 4 + gy, 3.6, '#fff', 0); brow(x, ey - 36, -8, side); break;
+      case 'peace': case 'weep': c.beginPath(); c.arc(x, ey - 6, 17, Math.PI * 0.12, Math.PI * 0.88); c.lineWidth = 7; c.strokeStyle = INK; c.stroke(); brow(x, ey - 38, expr === 'weep' ? -9 : -5, side); break;
       case 'scream': line(c, [[x - 16 * side, ey - 14], [x + 14 * side, ey], [x - 16 * side, ey + 14]].map(([a, b]) => [2 * x - a, b]), 8); brow(x, ey - 38, -8, side); break;
       case 'full0': circle(c, x + gx * 0.4, ey - 2, 19, '#fff', 6); circle(c, x + gx * 1.0, ey - 2, 7, INK, 0); break;
       case 'full': circle(c, x, ey - 6, 22, '#fff', 6); circle(c, x + gx * 0.6, ey - 6 + gy, 7, INK, 0); brow(x, ey - 44, -2, side); break;
@@ -252,7 +244,8 @@ function drawFace(c, s, p) {
     case 'grin': c.beginPath(); c.moveTo(HX - 52, my - 14); c.quadraticCurveTo(HX, my + 50 + 14 * open, HX + 52, my - 18); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 7; c.strokeStyle = INK; c.stroke(); if (open > 0.05) { c.save(); c.clip(); c.fillStyle = '#3a1414'; c.beginPath(); c.ellipse(HX, my + 16, 34, 18 * open, 0, 0, 7); c.fill(); c.restore(); } else { line(c, [[HX - 34, my + 4], [HX + 34, my + 2]], 4); } break;
     case 'full0': line(c, [[HX - 16, my + 4], [HX + 16, my + 4]], 7); break;
     case 'bored': line(c, [[HX - 24, my + 6], [HX + 24, my + 4]], 7); break;
-    case 'sad': if (open > 0.05) blob(c, [[HX - 18, my], [HX + 18, my], [HX + 14, my + 8 + 16 * open], [HX - 14, my + 8 + 16 * open]], '#3a1414', true, 6); else { c.beginPath(); c.arc(HX, my + 26, 28, Math.PI * 1.2, Math.PI * 1.8); c.lineWidth = 7; c.strokeStyle = INK; c.stroke(); } break;
+    case 'soft': case 'peace': if (open > 0.05) blob(c, [[HX - 20, my - 4], [HX + 20, my - 4], [HX + 14, my + 6 + 18 * open], [HX - 14, my + 6 + 18 * open]], '#3a1414', true, 6); else { c.beginPath(); c.moveTo(HX - 32, my - 2); c.quadraticCurveTo(HX, my + 22, HX + 32, my - 2); c.lineWidth = 7; c.strokeStyle = INK; c.stroke(); } break;
+    case 'teary': case 'weep': case 'sad': if (open > 0.05) blob(c, [[HX - 18, my], [HX + 18, my], [HX + 14, my + 8 + 16 * open], [HX - 14, my + 8 + 16 * open]], '#3a1414', true, 6); else { c.beginPath(); c.arc(HX, my + 26, 28, Math.PI * 1.2, Math.PI * 1.8); c.lineWidth = 7; c.strokeStyle = INK; c.stroke(); } break;
     case 'scream': { const o = 1 + 0.12 * Math.sin(t * 31 + (p.blinkSeed || 0) * 9); blob(c, [[HX - 42, my - 26], [HX + 42, my - 26], [HX + 46 * o, my + 40], [HX, my + 58 * o], [HX - 46 * o, my + 40]], '#3a1414', true, 7); c.save(); c.clip(); circle(c, HX, my + 48, 28, '#e86a6a', 0); c.restore(); break; }
     case 'full': { const j = Math.sin(t * 40) * 3; blob(c, [[HX - 146, my - 40], [HX - 62, my - 40], [HX - 34, my + 8], [HX - 70, my + 44], [HX - 158, my + 26]], '#f8e4d8', true, 7); blob(c, [[HX + 146, my - 40 + j], [HX + 62, my - 40], [HX + 34, my + 8], [HX + 70, my + 44 + j], [HX + 158, my + 26]], '#f8e4d8', true, 7); line(c, [[HX - 14, my], [HX, my - 5], [HX + 14, my]], 7); break; }
     case 'laugh': c.beginPath(); c.moveTo(HX - 46, my - 10); c.quadraticCurveTo(HX, my + 70, HX + 46, my - 10); c.closePath(); c.fillStyle = '#3a1414'; c.fill(); c.lineWidth = 6; c.strokeStyle = INK; c.stroke();
@@ -267,6 +260,8 @@ function drawFace(c, s, p) {
       else { c.beginPath(); c.moveTo(HX - 30, my - 4); c.quadraticCurveTo(HX, my + 18, HX + 30, my - 4); c.lineWidth = 7; c.strokeStyle = INK; c.stroke(); }
   }
   if (s.lips && expr !== 'laugh' && expr !== 'shock') { c.save(); c.globalAlpha = 0.5; circle(c, HX - 78, HY + 44, 16, '#f0a0a8', 0); circle(c, HX + 78, HY + 44, 16, '#f0a0a8', 0); c.restore(); }
+  if (s.cheeks) { c.save(); c.globalAlpha = 0.5; circle(c, HX - 82, HY + 46, 20, '#f59a8a', 0); circle(c, HX + 82, HY + 46, 20, '#f59a8a', 0); c.restore(); for (let i = 0; i < 6; i++) circle(c, HX + (i < 3 ? -1 : 1) * (64 + (i % 3) * 14), HY + 34 + (i % 2) * 9, 2.6, '#a8603a', 0); }
+  if (p.tear) for (const d of [-1, 1]) { const q = ((t * 0.55 + (d > 0 ? 0.45 : 0)) % 1), x = HX + d * (ex + 6), y = ey + 20 + q * 78, r = 9 * Math.min(1, q * 5) * p.tear; c.save(); c.globalAlpha = 0.45 * p.tear; line(c, [[x, ey + 18], [x + d * 3, y]], 7, '#8fc8f0'); c.globalAlpha = Math.min(1, (1 - q) * 5) * p.tear; c.beginPath(); c.moveTo(x + d * 3, y - r * 1.8); c.quadraticCurveTo(x + d * 3 + r * 1.5, y + r, x + d * 3, y + r); c.quadraticCurveTo(x + d * 3 - r * 1.5, y + r, x + d * 3, y - r * 1.8); c.fillStyle = '#9fd3ff'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#3a6a90'; c.stroke(); c.restore(); }
   if (s.stache) blob(c, [[HX - 44, my - 14], [HX, my - 28], [HX + 44, my - 14], [HX + 30, my - 4], [HX, my - 12], [HX - 30, my - 4]], s.hairCol, true, 5);
   if (s.beard) { c.save(); c.beginPath(); c.arc(HX, HY, HR, 0.05 * Math.PI, 0.95 * Math.PI); c.lineTo(HX - 80, HY + 40); c.quadraticCurveTo(HX, HY + 100, HX + 80, HY + 40); c.closePath(); c.fillStyle = s.beard; c.fill(); c.lineWidth = 6; c.strokeStyle = INK; c.stroke(); c.restore(); }
   if (s.stubble) { c.save(); c.globalAlpha = 0.5; for (let i = 0; i < 46; i++) { const a = Math.PI * (0.14 + 0.72 * hash(i + 5)), r = HR * (0.76 + 0.18 * hash(i * 3 + 1)); circle(c, HX + Math.cos(a) * r, HY + Math.sin(a) * r, 2.6, '#5a4636', 0); } c.restore(); }
@@ -293,21 +288,6 @@ function drawProp(c, prop, hand) {
   if (prop === 'phone') { c.save(); c.translate(x, y - 36); c.rotate(-0.08); poly(c, [[-36, -62], [36, -62], [36, 62], [-36, 62]], '#23242c', true, 7); circle(c, -18, -42, 8, '#5b6172', 4); circle(c, 2, -42, 8, '#5b6172', 4); c.restore(); }
   if (prop === 'mic') { line(c, [[x, y], [x - 6, y - 70]], 14); circle(c, x - 8, y - 84, 20, '#3a3a40', 6); }
   if (prop === 'glass') { poly(c, [[x - 18, y - 70], [x + 18, y - 70], [x + 10, y - 10], [x - 10, y - 10]], 'rgba(240,220,150,0.85)', true, 5); line(c, [[x, y - 10], [x, y + 20]], 5); }
-}
-
-export const BEAR_COL = { green: '#46c23a', orange: '#ff8a1c', red: '#e8263a', yellow: '#ffd21f', white: '#f4efe4' };
-function bear2d(c, x, y, col, k = 1) {
-  c.save(); c.translate(x, y); c.scale(k, k);
-  for (const [bx, by, r] of [[-16, -40, 9], [16, -40, 9], [0, -26, 20], [0, 8, 24], [-22, -4, 8], [22, -4, 8], [-14, 30, 10], [14, 30, 10]]) circle(c, bx, by, r, col, 4);
-  c.globalAlpha = 0.55; circle(c, -6, -32, 5, '#fff', 0); circle(c, -8, 0, 6, '#fff', 0); c.restore();
-}
-export function drawBag(c, x, y, k = 1, back = false) {
-  c.save(); c.translate(x, y); c.scale(k, k);
-  poly(c, [[-92, -110], [92, -110], [100, 116], [-100, 116]], back ? '#f6f0e2' : '#d6262e', true, 7);
-  for (let i = 0; i < 9; i++) line(c, [[-90 + i * 22.5, -110], [-90 + i * 22.5, -96]], 3, back ? '#bbb' : '#8a1018');
-  if (!back) { c.fillStyle = '#ffd21f'; c.font = '900 34px Montserrat'; c.textAlign = 'center'; c.fillText('GUMMY', 0, -50); c.fillText('BEARS', 0, -16); bear2d(c, -40, 58, '#46c23a', 0.9); bear2d(c, 0, 62, '#ff8a1c', 0.9); bear2d(c, 40, 58, '#ffd21f', 0.9); }
-  else { for (let i = 0; i < 5; i++) { line(c, [[-60, -60 + i * 36], [70, -60 + i * 36]], 8, i === 3 ? '#46c23a' : '#c9c2b2'); circle(c, -76, -60 + i * 36, 9, Object.values(BEAR_COL)[i], 3); } }
-  c.restore();
 }
 
 // ---------- the whole character ----------
@@ -338,9 +318,6 @@ export function drawChar(c, s, p) {
   if (['mic', 'glass', 'mug', 'juice', 'cane', 'bouquet', 'spatula', 'watch'].includes(p.prop)) drawProp(c, p.prop, R[2]);
   if (p.prop === 'phone') { drawProp(c, 'phone', [HX, (L[2][1] + R[2][1]) / 2]); }
   if (p.arms === 'guns') { line(c, [L[2], [L[2][0] - 34, L[2][1] - 4]], 12); line(c, [L[2], [L[2][0] - 2, L[2][1] - 30]], 11); line(c, [R[2], [R[2][0] + 34, R[2][1] - 4]], 12); line(c, [R[2], [R[2][0] + 2, R[2][1] - 30]], 11); }
-  if (p.bearR) bear2d(c, R[2][0], R[2][1] - 30, BEAR_COL[p.bearR], 0.95);
-  if (p.bearL) bear2d(c, L[2][0], L[2][1] - 30, BEAR_COL[p.bearL], 0.95);
-  if (p.prop === 'bag' || p.prop === 'bagBack') drawBag(c, HX, (L[2][1] + R[2][1]) / 2 - 20, 0.9, p.prop === 'bagBack');
   // head
   const g = c.createRadialGradient(HX - 46, HY - 56, 20, HX, HY, HR); g.addColorStop(0, '#ffffff'); g.addColorStop(0.7, '#f4f0e8'); g.addColorStop(1, '#ddd6ca');
   circle(c, HX, HY, HR, g, 9);
