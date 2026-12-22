@@ -1,134 +1,128 @@
 // ---------- shots: the real timeline, cut to the voice (audio/words.json) ----------
-// Each shot starts at `at` (seconds) and runs until the next one. Any cast value (x, z, pose, y) may be a function (tl, t) => value.
+// Each shot starts at `at` (seconds) and runs until the next one. Any cast value (x, z, pose, y) may be a function (tl, t) => value. act(t) shows the props of the shot.
 const RAW = (await (await fetch('./audio/words.json')).json())['audio/voice.wav'];
-const WORDS = RAW.map((w) => [w[0], w[1], w[2], w[1] > 27.95 && w[1] < 31.4 ? 'b' : 'n']);      // b = the bride's words (pink)
-const pop = (t, at, d = 0.22) => backOut(seg(t, at, at + d));
+const WORDS = [];      // "$81" + ",000", "take" + "-home", "debt" + "-free" become one word again
+for (const w of RAW) { if (/^(,\d|-)/.test(w[0])) { const p = WORDS.at(-1); p[0] += w[0]; p[2] = w[2]; } else WORDS.push([w[0], w[1], w[2], 'n']); }
+const pop = (t, at, d = 0.22) => (t < at ? 0 : backOut(seg(t, at, at + d)));
 const HA = 1.18, Z0 = -1.95;      // head height, and the line most people stand on
 const P = (id, x, ps, z = Z0, y = 0) => [id, x, z, ps, y];
+const K = (id, x, ps, y = -0.13) => [id, x, -1.95, ps, y];      // sitting at the kitchen table
 const on = (x, z, head, da, db, dx = 0.12, fov = 34, dy = 0.04) => ({ a: V(x - dx * 1.6, head + dy, z + da), b: V(x + dx * 0.7, head + dy * 0.4, z + db), look: V(x, head - 0.09, z), fov, focus: V(x, head, z), ap: 0.01, on: true });
 const mv = (a, b, look, fov, focus, ap = 0.006, lookB) => ({ a: V(...a), b: V(...b), look: V(...look), lookB: lookB && V(...lookB), fov, focus: V(...(focus || look)), ap });
 const S = (at, set, tr, cam, cast, o = {}) => ({ at, set, tr: tr && tr.split(' ').map((v) => (/^-?\d/.test(v) ? +v : v)), cam, cast, ...o });
-const guests = (f) => [P('g1', -1.55, f(0), -2.5), P('g2', -1.0, f(1), -2.95), P('g3', 1.02, f(2), -2.95), P('g4', 1.6, f(3), -2.5)];
-const flip = (t, a, step, n) => Math.min(n - 1, Math.max(0, Math.floor((t - a) / step)));
-const popIn = (t, a, step) => { const k = ((t - a) % step) / 0.2; return t < a ? 1 : 0.82 + 0.18 * backOut(clamp(k)); };
-const DC = [12.42, 0.52];      // the dress code flips every 0.52 s
+const num = (name, t, at, x, y, z, s = 1, ry = 0) => show(name, x, y + 0.012 * Math.sin(t * 2.3), z, s * pop(t, at, 0.26), ry + 0.05 * Math.sin(t * 1.6));
+const desk = (o = {}) => { if (o.lap !== false) show('laptop', o.lx ?? 0, TY, -1.5, 1); show('mug', 0.74, TY, -1.12, 1, 0.5); show('calc', o.cx ?? 0.44, TY, -1.16, 0.8, -0.12); if (o.piles !== false) { show('pileA', -0.66, TY, -1.2, 1, 0.2); show('pileB', -0.4, TY, -1.1, 0.9, -0.3); show('pileA2', 0.72, TY, -1.5, 1, 0.5); } };
+const step = (t, pts) => { let v = pts[0][1]; for (let i = 1; i < pts.length; i++) v = lerp(v, pts[i][1], easeInOut(seg(t, pts[i][0], pts[i][0] + 0.36))); return v; };
+const talk = true, bob = true;
 
 const SHOTS = [
   // ================= HOOK
-  // "My wife's friend made one comment"
-  S(0, 'garden', null, mv([0.02, 1.2, 0.62], [0.2, 1.17, 0.3], [0.17, 1.02, Z0], 40, [0.2, 1.1, Z0]), [P('brideB', 0.46, (tl, t) => ({ expr: 'fake', gaze: -1, gazeY: 0.2 + 0.8 * Math.sin(t * 3.2), arms: 'hips', scan: 1, talk: t > 0.7 })), P('wife', -0.24, { expr: 'neutral', gaze: 1, arms: 'down' }), P('groom', 1.3, { expr: 'grin', gaze: -1, arms: 'glass', prop: 'juice' }, -2.75), P('g2', -1.2, { expr: 'laugh', arms: 'glass', prop: 'juice', bob: true }, -2.8)]),
-  // "about her outfit at her wedding,"  - down the dress and back up
-  S(1.56, 'garden', 'push', mv([-0.36, 0.62, -0.5], [-0.24, 1.12, -0.42], [-0.24, 0.5, Z0], 42, [-0.24, 0.9, Z0], 0.006, [-0.24, 1.08, Z0]), [P('wife', -0.24, (tl, t) => ({ expr: t > 2.3 ? 'confused' : 'neutral', gaze: t > 2.3 ? 1 : 0.4, arms: 'down', gazeY: t < 2.3 ? 0.9 : 0 })), P('brideB', 0.52, { expr: 'fake', gaze: -1, gazeY: 1, arms: 'hips' })]),
-  // "so I've been giving her backhanded"
-  S(2.9, 'cafe', 'pull', mv([-0.12, 1.28, 0.75], [0.05, 1.2, 0.45], [0.02, 0.98, Z0], 42, [0, 1.1, Z0]), [P('hubC', -0.36, { expr: 'sly', gaze: 1, arms: 'hold', prop: 'gift', talk: true }), P('brideR', 0.38, { expr: 'fake', gaze: -1, arms: 'clap' })]),
-  // "compliments for years."
-  S(4.3, 'cafe', 'push', on(0.55, Z0, HA, 1.75, 1.35, 0.08, 34), [P('brideR', 0.55, (tl, t) => ({ expr: t > 4.8 ? 'twitch' : 'fake', gaze: -0.6, arms: 'hold', prop: null })), P('hubC', -0.3, { expr: 'sly', gaze: 1, arms: 'guns' })]),
-  // ================= BUILD: the three-day wedding
-  // "A couple of years ago, my wife's friend"
-  S(5.6, 'church', 'pull', mv([-0.2, 1.35, 1.15], [0.12, 1.5, 1.75], [0, 1.22, -2.4], 50, [0, 1.1, -2.4]), [P('bride', 0.32, { expr: 'laugh', gaze: -1, arms: 'hold', prop: null, bouq: 1 }, -2.4, 0.07), P('groom', -0.36, { expr: 'grin', gaze: 1, arms: 'hold' }, -2.4, 0.07), P('priest', 0, { expr: 'neutral', arms: 'read' }, -2.85, 0.3)], { bells: 1 }),
-  // "got married"
-  S(7.02, 'church', 'push', mv([-0.14, 1.22, 0.05], [0.08, 1.2, -0.3], [0, 1.06, -2.4], 42, [0, 1.1, -2.4]), [P('bride', 0.32, { expr: 'laugh', arms: 'up', gaze: -1, bob: true }, -2.4, 0.07), P('groom', -0.36, { expr: 'laugh', arms: 'up', gaze: 1, bob: true }, -2.4, 0.07)], { conf: 7.1 }),
-  // "and somehow turned it into a three-day event."
-  S(7.8, 'church', 'push', mv([-0.16, 1.24, 0.95], [0.06, 1.22, 0.42], [0, 1.16, -1.2], 42, [0, 1.2, -1.2], 0.004), [], { easel: (t) => drawEasel(seg(t, 8.42, 8.68), seg(t, 8.84, 9.1), seg(t, 9.3, 9.56)) }),
-  // "There were multiple meals,"  - along the buffet
-  S(10.02, 'garden', 'pull', mv([-1.95, 1.5, -0.1], [1.5, 1.6, 0.1], [-1.75, 0.76, -1.7], 47, [0, 0.9, -1.6], 0.004, [1.65, 0.9, -1.7]), [], { buffet: true }),
-  // "two"
-  S(11.36, 'church', 'push', mv([-0.12, 1.24, 0.3], [0.05, 1.2, 0.0], [0, 1.08, -2.4], 46, [0, 1.1, -2.4]), [P('bride', 0.32, { expr: 'laugh', gaze: -1, arms: 'up' }, -2.4, 0.07), P('groom', -0.36, { expr: 'grin', gaze: 1, arms: 'hold' }, -2.4, 0.07)]),
-  // "ceremonies,"  - the same thing again, on a beach
-  S(11.8, 'beach', 'whip 1', mv([-0.12, 1.24, 0.35], [0.06, 1.2, 0.05], [0, 1.08, -2.4], 46, [0, 1.1, -2.4]), [P('brideL', 0.32, { expr: 'laugh', gaze: -1, arms: 'up', bob: true }, -2.4), P('groomL', -0.36, { expr: 'tired', gaze: 1, arms: 'hold' }, -2.4)], { conf: 11.85 }),
-  // "and a different dress code for practically everything."  - four codes, four outfits
-  S(12.42, 'bed', 'pull', mv([-0.22, 1.32, 1.15], [0.1, 1.24, 0.6], [0, 1.12, -1.8], 47, [0, 1.1, -1.7]), [['T', 'black tie'], ['H', 'beach'], ['K', 'cocktail'], ['', 'garden']].flatMap(([k], i) => { const show = (t) => flip(t, DC[0], DC[1], 4) === i; const last = (t) => t > 14.05; return [
-      P('hub' + k, -0.36, (tl, t) => ({ hide: !show(t), pop: popIn(t, DC[0], DC[1] * (t > 14 ? 9 : 1)), expr: ['grin', 'grin', 'confused', 'tired'][i], arms: ['hips', 'shrug', 'down', 'down'][i], gaze: 1 }), -1.7),
-      P('wife' + k, 0.36, (tl, t) => ({ hide: !show(t), pop: popIn(t, DC[0], DC[1] * (t > 14 ? 9 : 1)), expr: ['neutral', 'laugh', 'grin', 'tired'][i], arms: ['hold', 'up', 'hips', last(t) ? 'cheeks' : 'down'][i], gaze: -1 }), -1.7)]; }), { code: true }),
-  // "By the third day,"
-  S(14.5, 'garden', 'pull', mv([0.24, 1.6, 0.5], [0.02, 1.5, 1.05], [0, 1.36, -2.6], 52, [0, 1.2, -2.2]), [P('hub', -0.38, (tl, t) => ({ expr: 'tired', arms: 'down', gaze: 0.5 }), -2.2), P('wife', 0.32, { expr: 'yawn', arms: 'cover' }, -2.2), ...guests((i) => ({ expr: 'laugh', arms: ['up', 'glass', 'clap', 'glass'][i], prop: [null, 'juice', null, 'juice'][i], bob: true }))]),
-  // "we were exhausted."
-  S(15.5, 'garden', 'push', mv([-0.14, 1.2, -0.25], [0.05, 1.16, -0.5], [-0.03, 1.06, -2.2], 40, [-0.03, 1.1, -2.2]), [P('hub', -0.36, (tl, t) => ({ expr: t > 15.95 ? 'yawn' : 'tired', arms: 'down', gaze: 0 }), -2.2), P('wife', 0.3, (tl, t) => ({ expr: 'tired', arms: 'cheeks', gaze: -0.4 }), -2.2)], { zzz: 15.6 }),
-  // "We weren't exactly party people,"  - the night before
-  S(16.46, 'garden', 'pull', mv([-0.2, 1.42, 1.3], [0.12, 1.36, 0.8], [0, 1.2, -2.3], 50, [0, 1.1, -2.2]), [P('hubK', -0.32, { expr: 'awkward', arms: 'hold', prop: null, gaze: -0.6 }, -2.1), P('wifeK', 0.32, { expr: 'awkward', arms: 'cross', gaze: 0.6 }, -2.1), ...guests((i) => ({ expr: ['laugh', 'scream', 'laugh', 'laugh'][i], arms: ['up', 'dance', 'up', 'dance'][i], bob: true }))], { mood: 'night', shakeS: 0.4 }),
-  // "but we'd made an effort to attend everything."
-  S(17.92, 'garden', 'push', mv([-0.12, 1.22, -0.1], [0.06, 1.18, -0.45], [0, 1.1, -2.1], 43, [0, 1.1, -2.1]), [P('hubK', -0.36, (tl, t) => ({ expr: 'grin', arms: 'up', hat: true, sweat: true, bob: true })), P('wifeK', 0.36, { expr: 'fake', arms: 'dance', hat: true, bob: true })].map((c) => { c[2] = -2.1; return c; }), { mood: 'night', conf: 17.95 }),
-  // "My wife had done her hair and makeup"
-  S(19.86, 'bed', 'pull', mv([-1.3, 1.28, 0.1], [-1.02, 1.22, -0.3], [-0.95, 1.08, -2.35], 43, [-0.9, 1.1, -2.35]), [P('wifeV', -0.92, (tl, t) => ({ expr: t > 20.6 ? 'squint' : 'tired', arms: 'cheeks', gaze: 0 }), -2.35)], { spray: [20.35, 21.4] }),
-  // "for the fourth time,"
-  S(21.16, 'bed', 'push', mv([-1.14, 1.32, -1.25], [-1.02, 1.31, -1.5], [-1.03, 1.24, -3.28], 47, [-1, 1.4, -3.28], 0.003), [], { lip: [21.2, 21.36, 21.52, 21.68] }),
-  // "put on yet another outfit,"
-  S(22.36, 'bed', 'pull', mv([0.0, 1.2, 0.85], [0.18, 1.14, 0.4], [0.2, 0.98, -1.75], 43, [0.1, 1.1, -1.7]), [P('wifeV', 0.1, (tl, t) => ({ hide: t > 23.0, expr: 'tired', arms: 'down' }), -1.7), P('wife', 0.1, (tl, t) => ({ hide: t <= 23.0, pop: 0.8 + 0.2 * pop(t, 23.0, 0.26), expr: 'laugh', arms: t > 23.3 ? 'hips' : 'up', bob: true }), -1.7)], { stars: [0.1, 0.95, -1.65, 23.0] }),
-  // "and we headed to the final brunch."
-  S(23.84, 'garden', 'pull', mv([-1.4, 1.28, 1.3], [-0.4, 1.22, 1.1], [-1.2, 1.0, Z0], 47, [-0.5, 1.1, Z0], 0.005, [-0.25, 1.02, Z0]), [P('hub', (tl) => -1.55 + tl * 0.62, (tl, t) => ({ expr: 'grin', gaze: 1, walk: true, arms: 'down', bob: true })), P('wife', (tl) => -0.95 + tl * 0.62, (tl, t) => ({ expr: 'grin', gaze: 1, arms: 'down', bob: true })), P('g4', 1.6, { expr: 'laugh', arms: 'glass', prop: 'juice' }, -2.7), P('g3', -1.9, { expr: 'laugh', arms: 'mug', prop: 'mug', gaze: 1 }, -2.9)]),
-  // "That's when her friend greeted us,"
-  S(25.32, 'garden', 'whip 1', on(0.6, Z0, HA, 2.35, 1.8, 0.12, 37), [P('brideB', 0.6, (tl, t) => ({ expr: 'laugh', arms: 'up', gaze: -1, bob: true })), P('groom', 1.25, { expr: 'tired', gaze: -1, arms: 'mug', prop: 'mug' }, -2.6)], { stars: [0.6, 1.1, -1.9, 25.4] }),
-  // "looked at my wife,"  - the once-over
-  S(26.74, 'garden', 'push', on(0.6, Z0, HA + 0.05, 1.75, 1.42, 0.05, 32, 0.0), [P('brideB', 0.6, (tl, t) => ({ expr: 'fake', scan: 1, gaze: -1, gazeY: lerp(-0.6, 1.6, smooth(seg(t, 26.9, 27.45))) - 1.6 * smooth(seg(t, 27.5, 27.7)), arms: 'hips' }))]),
-  // "and said, Oh, hi babe!"
-  S(27.76, 'garden', 'pull', mv([0.0, 1.26, 0.6], [0.2, 1.2, 0.25], [0.17, 1.03, Z0], 41, [0.2, 1.1, Z0]), [P('brideB', 0.46, (tl, t) => ({ expr: 'laugh', gaze: -1, arms: 'wave', talk: true })), P('wife', -0.24, { expr: 'laugh', gaze: 1, arms: 'wave' }), P('hub', -0.86, { expr: 'neutral', gaze: 1, arms: 'down' }, -2.15)]),
-  // "Wow… you look…"
-  S(29.44, 'garden', 'push', on(0.46, Z0, HA, 1.9, 1.35, 0.05, 34, 0.0), [P('brideB', 0.46, (tl, t) => ({ expr: 'fake', gaze: -0.8, gazeY: t < 29.95 ? 1 : 0, scan: 1, talk: t > 29.5 && t < 30.3, arms: t > 30.0 ? 'cover' : 'hips' }))]),
-  // "COMFY!"
-  S(30.72, 'garden', 'zoom', on(0.46, Z0, HA + 0.03, 1.42, 1.24, 0.02, 36, 0.0), [P('brideB', 0.46, (tl, t) => ({ expr: 'fake', gaze: -0.5, talk: t < 31.3, arms: 'cheeks' }))]),
-  // (silence) "She said it in that particular tone"
-  S(31.44, 'garden', 'pull', mv([-0.62, 1.22, 0.15], [-0.42, 1.16, -0.3], [-0.52, 1.04, Z0], 40, [-0.5, 1.1, Z0]), [P('wife', -0.24, (tl, t) => ({ expr: t < 32.4 ? 'full0' : 'awkward', gaze: 0, arms: 'down' })), P('hub', -0.9, (tl, t) => ({ expr: t < 32.2 ? 'full0' : 'squint', gaze: smooth(seg(t, 32.1, 32.4)), arms: 'down' }), -2.05), P('g2', -1.5, { expr: 'shock', arms: 'cheeks', gaze: 1 }, -2.9), P('g1', 0.4, { expr: 'shock', arms: 'cover', gaze: -1 }, -2.9)]),
-  // "where you know it's supposed to be an insult."  - the translation
-  S(33.16, 'garden', 'push', mv([0.02, 1.13, 0.1], [0.08, 1.115, -0.16], [0.1, 1.05, -0.78], 40, [0.1, 1.08, -0.78], 0.008), [P('brideB', 0.75, { expr: 'fake', gaze: -1, arms: 'hips' }, -2.3)], { phone: [0.1, 1.1, -0.78, 33.2, 34.05, 34.2] }),
-  // "My wife brushed it off,"
-  S(35.16, 'garden', 'pull', on(-0.24, Z0, HA, 2.0, 1.6, 0.1, 36), [P('wife', -0.24, (tl, t) => ({ expr: 'laugh', arms: t < 35.9 ? 'shrug' : 'wave', gaze: 0 })), P('hub', -0.86, { expr: 'squint', gaze: 1, arms: 'cross' }, -2.2)]),
-  // "assuming her friend was just stressed from the wedding."
-  S(36.24, 'garden', 'whip 1', on(0.6, Z0, HA, 2.2, 1.55, 0.1, 38), [P('brideB', 0.6, (tl, t) => ({ expr: 'scream', arms: 'cheeks', gaze: 0, sweat: true })), P('groom', 1.28, { expr: 'awkward', gaze: -1, arms: 'shrug' }, -2.5), P('g3', -0.1, { expr: 'shock', gaze: 1, arms: 'cover' }, -2.8)], { shakeS: 0.5, steam: [0.6, 1.42, -1.96], mood: 'flash' }),
-  // ================= EXPLANATION: the theory and the revenge
-  // "I had a different theory."
-  S(38.14, 'den', 'pull', mv([-0.5, 1.5, 0.35], [-0.12, 1.46, -0.15], [-0.05, 1.34, -3.2], 50, [-0.55, 1.2, -2.3]), [P('hubD', -0.62, (tl, t) => ({ expr: 'sly', arms: 'point', gaze: 1 }), -2.45)]),
-  // "I decided this woman was an"
-  S(39.42, 'den', 'push', mv([-0.2, 1.54, -0.7], [0.0, 1.53, -1.5], [0, 1.47, -3.3], 46, [0, 1.5, -3.3], 0.003), []),
-  // "a**hole,"  - the stamp
-  S(40.6, 'den', 'zoom', mv([0.03, 1.46, -1.05], [0, 1.45, -1.2], [0, 1.4, -3.3], 46, [0, 1.5, -3.3], 0.003), [], { stamp: 40.72 }),
-  // "and I was going to repay her…"
-  S(41.42, 'den', 'pull', on(0, -2.2, HA, 2.1, 1.6, 0.1, 36), [P('hubD', 0, (tl, t) => ({ expr: 'sly', arms: 'clap', gaze: -0.3 + 0.6 * seg(t, 41.6, 42.6) }), -2.2)]),
-  // "slowly."  - the slowest push of the film
-  S(43.02, 'den', 'push', on(0, -2.2, HA + 0.02, 1.7, 1.24, 0.0, 34, -0.02), [P('hubD', 0, (tl, t) => ({ expr: t > 43.55 ? 'smug' : 'sly', arms: 'clap', gaze: 0 }), -2.2)]),
-  // "So ever since then,"  - the years go by
-  S(43.98, 'cafe', 'pull', mv([-0.14, 1.26, 0.55], [0.04, 1.22, 0.1], [0, 1.18, -1.2], 43, [0, 1.2, -1.2], 0.004), [], { easel: (t) => drawYears(1 + flip(t, 44.15, 0.17, 6)), flipY: [44.15, 0.17, 6] }),
-  // "whenever we see her,"
-  S(45.26, 'cafe', 'pull', mv([-0.32, 1.34, 2.1], [-0.02, 1.24, 1.7], [-0.13, 1.02, Z0], 47, [0, 1.1, Z0]), [P('hubC', -0.78, { expr: 'sly', gaze: 1, arms: 'hips' }), P('wifeC', -0.16, { expr: 'laugh', gaze: 1, arms: 'wave' }), P('brideG', (tl) => 1.1 - 0.6 * smooth(clamp(tl / 0.7)), (tl) => ({ expr: 'fake', gaze: -1, arms: 'wave', walk: tl < 0.7 }))]),
-  // "I give her these wonderful little compliments."  - his notebook
-  S(46.24, 'den', 'push', mv([2.2, 1.36, -2.04], [2.32, 1.3, -2.13], [2.3, 0.75, -2.5], 42, [2.3, 0.76, -2.55], 0.003), [], { note: [46.4, 47.95] }),
-  // "I love how you don't care about vanity."
-  S(48.26, 'cafe', 'pull', mv([-0.2, 1.24, 0.5], [0.05, 1.2, 0.15], [0.05, 1.03, Z0], 42, [0, 1.1, Z0]), [P('hubC', -0.36, (tl, t) => ({ expr: 'grin', gaze: 0.8, talk: true, arms: t > 49.3 ? 'shrug' : 'heart' })), P('brideG', 0.4, (tl, t) => ({ expr: t > 49.7 ? 'confused' : 'fake', gaze: -1, arms: 'down', sweat: true }))]),
-  // "Just embrace that natural look!"
-  S(50.22, 'cafe', 'push', on(0.5, Z0, HA + 0.03, 1.75, 1.3, 0.08, 36), [P('brideG', 0.5, (tl, t) => ({ expr: t > 51.1 ? 'twitch' : 'fake', gaze: -0.6, arms: t > 50.6 && t < 51.3 ? 'cheeks' : 'down', sweat: true })), P('hubC', -0.34, { expr: 'grin', gaze: 1, talk: true, arms: 'guns' })], { stars: [0.5, 1.2, -1.9, 51.05] }),
-  // "Or you look super comfy today."
-  S(51.88, 'bbq', 'pull', mv([-0.22, 1.24, 0.75], [0.04, 1.18, 0.3], [0.05, 1.0, Z0], 43, [0, 1.1, Z0]), [P('hubB', -0.36, { expr: 'grin', gaze: 1, talk: true, arms: 'mug', prop: 'spatula' }), P('brideF', 0.42, (tl, t) => ({ expr: 'fake', gaze: -1, arms: 'hips' })), P('wifeB', 1.35, { expr: 'laugh', gaze: -1, arms: 'glass', prop: 'juice' }, -2.7)], { grill: true }),
-  S(53.0, 'bbq', 'push', on(0.5, Z0, HA, 1.6, 1.2, 0.06, 35), [P('brideF', 0.5, (tl, t) => ({ expr: t > 53.25 ? 'twitch' : 'fake', gaze: -0.5, arms: 'hips' }))]),
-  // "And my personal favourite:"
-  S(53.94, 'rest', 'pull', on(-1.05, -2.45, HA, 2.25, 1.75, 0.1, 37), [P('hubR', -1.05, (tl, t) => ({ expr: 'sly', arms: 'zip', gaze: 0, talk: false }), -2.45), P('wifeR', -0.38, { expr: 'laugh', gaze: -1, arms: 'cover' }, -2.5)]),
-  // "I wish I had your attitude"
-  S(55.04, 'rest', 'push', mv([-0.95, 1.26, -0.55], [-0.78, 1.22, -0.8], [-0.74, 1.08, -2.45], 42, [-0.8, 1.1, -2.45]), [P('hubR', -1.05, (tl, t) => ({ expr: 'grin', arms: t > 55.7 ? 'heart' : 'give', gaze: 1, talk: true }), -2.45), P('wifeR', -0.38, { expr: 'smug', gaze: 1, arms: 'hold' }, -2.5)]),
-  // "about arriving whenever you want."  - one hour late
-  S(56.26, 'rest', 'whip 1', mv([1.45, 1.44, -0.05], [1.62, 1.4, -0.4], [1.62, 1.36, -2.8], 46, [1.7, 1.2, -2.6]), [P('brideR', (tl) => 2.15 - 0.45 * smooth(clamp(tl / 0.8)), (tl, t) => ({ expr: 'fake', gaze: -1, arms: 'wave', walk: tl < 0.8 }), -2.6)], { clock: [56.3, 57.3] }),
-  // "I always feel like I have to be on time!"
-  S(57.5, 'rest', 'whip -1', mv([-1.0, 1.22, -0.65], [-0.84, 1.19, -0.95], [-0.8, 1.08, -2.45], 42, [-0.9, 1.1, -2.45]), [P('hubR', -1.05, (tl, t) => ({ expr: 'awkward', arms: 'mug', prop: 'watch', gaze: 0.8, talk: true }), -2.45), P('wifeR', -0.38, { expr: 'squint', gaze: -0.5, arms: 'cover', bob: true }, -2.5)]),
-  S(58.66, 'rest', 'whip 1', on(1.7, -2.6, HA, 1.7, 1.3, 0.06, 35), [P('brideR', 1.7, (tl, t) => ({ expr: 'twitch', gaze: -0.7, arms: 'down' }), -2.6)]),
+  // "My wife and I make over $100,000 a year,"
+  S(0, 'kit', null, mv([0.06, 1.3, 1.0], [-0.03, 1.25, 0.62], [0, 1.1, Z0], 43, [0, 1.1, Z0]), [K('hub', -0.34, (tl, t) => ({ expr: t < 1 ? 'grin' : 'laugh', gaze: 0.4, talk, arms: t > 1.0 ? 'up' : 'hips', bob })), K('wife', 0.34, (tl, t) => ({ expr: 'laugh', gaze: -0.4, arms: 'mug', prop: 'cash', bob }))], { act: (t) => { desk({ lap: false, piles: false }); show('cash', -0.02, TY, -1.34, 0.62 + 0.38 * pop(t, 0.98, 0.3)); num('n100', t, 0.8, 0, 1.79, -1.98, 0.92); } }),
+  // "but when we finally sat down"
+  S(2.56, 'kit', 'pull', mv([-0.2, 1.5, 1.35], [0.05, 1.42, 0.95], [0, 0.98, -1.8], 44, [0, 1.1, Z0]), [K('hub', -0.36, (tl, t) => ({ expr: 'grin', gaze: 0.5, arms: 'hold', prop: 'bill', bob: t < 3.5 }), (tl, t) => 0.05 - 0.18 * smooth(seg(t, 3.35, 3.6))), K('wife', 0.36, (tl, t) => ({ expr: 'grin', gaze: -0.5, arms: 'hold', prop: 'bill' }), (tl, t) => 0.05 - 0.18 * smooth(seg(t, 3.45, 3.7)))], { act: () => desk({ piles: false }) }),
+  // "to combine our finances,"  - his pile and her pile become one
+  S(3.78, 'kit', 'push', mv([-0.14, 1.52, -0.12], [0.06, 1.42, -0.36], [0, 0.82, -1.3], 42, [0, 0.8, -1.3], 0.004), [K('hub', -0.36, { expr: 'neutral', gazeY: 1, gaze: 0.6, arms: 'give' }), K('wife', 0.36, { expr: 'neutral', gazeY: 1, gaze: -0.6, arms: 'take' })], { act: (t) => { const k = 0.46 * (1 - smooth(seg(t, 4.0, 4.5))); show('pileA', -0.02 - k, TY, -1.2, 1.25, 0.3 * k); show('pileB', 0.02 + k, TY + (k < 0.12 ? 0.1 * (1 - k / 0.12) : 0), -1.2, 1.25, 0.5 - k); show('mug', 0.8, TY, -1.5, 1, 0.5); } }),
+  // "we discovered something absolutely"
+  S(4.92, 'kit', 'pull', mv([0.08, 1.26, 0.66], [-0.03, 1.2, 0.3], [0, 1.0, Z0], 40, [0, 1.1, Z0]), [K('hub', -0.33, (tl, t) => ({ expr: t < 5.6 ? 'confused' : 'full0', gaze: 0.5, gazeY: 0.8, arms: 'hold', prop: 'bill' })), K('wife', 0.33, (tl, t) => ({ expr: t < 5.9 ? 'neutral' : 'full0', gaze: -0.5, gazeY: 0.8, arms: t > 5.9 ? 'cover' : 'down' }))], { act: () => desk({ lap: false }), red: (t) => smooth(seg(t, 5.3, 6.3)) }),
+  // "terrifying."
+  S(6.26, 'kit', 'push', mv([0.0, 1.16, 0.05], [0.02, 1.14, -0.35], [0, 1.02, Z0], 42, [0, 1.05, Z0]), [K('hub', -0.31, { expr: 'scream', arms: 'cheeks', sweat: true }), K('wife', 0.31, { expr: 'scream', arms: 'cheeks' })], { act: () => desk({ lap: false }), red: () => 1, shakeS: 0.5 }),
+  // "We were $81,000"  - the debt stands up behind them
+  S(7.4, 'liv', 'zoom', mv([0.0, 1.0, 1.9], [0.05, 1.12, 1.55], [0, 1.22, -2.4], 50, [0, 1.2, -2.3]), [P('hub', -0.52, (tl, t) => ({ expr: 'shock', arms: 'cheeks', gazeY: -1, gaze: 0.6, sweat: true }), -1.25), P('wife', 0.52, (tl, t) => ({ expr: 'shock', arms: 'cheeks', gazeY: -1, gaze: -0.6 }), -1.25)], { act: (t) => { monster(t, 0, -1.7 * (1 - easeOut(seg(t, 7.42, 7.95))), -2.5, 1.12, { open: seg(t, 7.7, 8.0), look: [0, -0.7] }); num('n81', t, 7.76, 0, 2.02, -1.95, 0.86); falling(t, 'bill', 7.0, { n: 44, z: -2.2 }); }, dark: 1, red: () => 1, shakeS: 0.7, noSofa: true, noPics: true }),
+  // "in debt."
+  S(9.1, 'liv', 'pull', mv([-0.1, 1.5, 2.2], [0.1, 1.72, 3.0], [0, 1.12, -2.3], 50, [0, 1.0, -2.2]), [P('hub', -0.55, { expr: 'scream', arms: 'up' }, -1.2), P('wife', 0.55, { expr: 'scream', arms: 'up' }, -1.2)], { act: (t) => { monster(t, 0, 0, -2.5, 1.12 + 0.1 * pop(t, 9.2, 0.3), { open: 1, look: [0, -0.5] }); show('n81d', 0, 2.3, -2.0, 0.86 + 0.14 * pop(t, 9.2, 0.3), 0.04 * Math.sin(t * 3)); falling(t, 'bill', 7.0, { n: 84, z: -1.8, d: 2.6 }); }, dark: 1, red: () => 1, shakeS: 0.5, noSofa: true, noPics: true }),
+  // ================= BUILD
+  // "We've been married for two years,"  - the photos on the wall
+  S(9.98, 'liv', 'push', mv([-0.44, 1.56, -0.95], [0.38, 1.6, -1.15], [-0.36, 1.5, -3.35], 43, [-0.1, 1.62, -3.35], 0.004, [0.42, 1.52, -3.35]), [], {}),
+  // "and until recently, we had mostly kept our"
+  S(11.3, 'spl', 'pull', mv([0.12, 1.42, 1.7], [-0.04, 1.32, 1.2], [0, 1.12, -2.1], 47, [0, 1.1, -1.95]), [P('hubL', -0.52, { expr: 'grin', gaze: -0.6, arms: 'glass', prop: 'cash', bob }), P('wifeL', 0.52, { expr: 'grin', gaze: 0.6, arms: 'glass', prop: 'cash', bob })], { act: (t) => { show('pigA', -1.0, 0.63, -2.35, 1.2, 0.3); show('pigB', 1.0, 0.63, -2.35, 1.2, -0.3); show('brick', 0, -1.85, 0, 1); } }),
+  // "finances separate."  - the wall goes up
+  S(12.96, 'spl', 'pull', mv([-0.1, 1.72, 1.5], [0.05, 1.86, 2.0], [0, 0.98, -2.0], 47, [0, 1.1, -1.95]), [P('hubL', -0.55, (tl, t) => ({ expr: t > 13.3 ? 'smug' : 'neutral', gaze: 0, arms: t > 13.3 ? 'cross' : 'down' })), P('wifeL', 0.55, (tl, t) => ({ expr: t > 13.3 ? 'smug' : 'neutral', gaze: 0, arms: t > 13.3 ? 'cross' : 'down' }))], { act: (t) => { show('pigA', -1.0, 0.63, -2.35, 1.2, 0.3); show('pigB', 1.0, 0.63, -2.35, 1.2, -0.3); show('brick', 0, -1.85 * (1 - backOut(seg(t, 13.05, 13.4), 1.1)), 0, 1); } }),
+  // "I knew we both had expenses,"
+  S(13.86, 'spl', 'whip -1', on(-0.95, -1.8, HA, 2.3, 1.85, 0.1, 37), [P('hubL', -0.95, (tl, t) => ({ expr: 'smug', gaze: 0.4, talk, arms: 'shrug' }), -1.8)], { act: (t) => { show('brick', 0, 0, 0, 1); show('pigA', -1.5, 0.0, -2.2, 1.3, 0.4); } }),
+  // "but I had no idea how much"  - he doesn't look behind him
+  S(15.06, 'spl', 'pull', mv([-1.02, 1.32, 0.5], [-0.98, 1.4, 0.95], [-0.95, 1.12, -1.9], 44, [-0.95, 1.1, -1.7]), [P('hubL', -0.95, (tl, t) => ({ expr: t < 16.1 ? 'grin' : 'awkward', gaze: t < 16.1 ? 0 : 0.8, talk, arms: 'hips' }), -1.55)], { act: (t) => { show('brick', 0, 0, 0, 1); cardTower(-0.95, -2.45, 0.1 + 0.4 * seg(t, 15.2, 16.6)); } }),
+  // "credit card debt had accumulated,"
+  S(16.56, 'spl', 'pull', mv([-0.62, 1.12, 1.25], [-0.75, 1.3, 1.65], [-0.9, 1.22, -2.1], 49, [-0.95, 1.2, -2.1]), [P('hubL', -1.0, (tl, t) => ({ expr: t < 17.2 ? 'full0' : 'shock', gaze: 0.9, gazeY: -1, arms: t < 17.2 ? 'down' : 'cheeks', sweat: true }), -1.5)], { act: (t) => { show('brick', 0, 0, 0, 1); cardTower(-0.95, -2.5, 0.5 + 0.5 * seg(t, 16.6, 17.4), 1.08); falling(t, 'card', 16.4, { n: 40, x: -0.95, w: 1.7, z: -2.0, d: 1.0, spread: 1.0 }); }, shakeS: 0.25 }),
+  // "so I finally convinced my wife"
+  S(18.0, 'kit', 'pull', mv([-0.14, 1.32, 0.95], [0.04, 1.24, 0.58], [0.02, 1.05, Z0], 42, [0, 1.1, Z0]), [K('hub', -0.36, (tl, t) => ({ expr: 'awkward', gaze: 0.9, talk, arms: 'clap', sweat: true })), K('wife', 0.36, (tl, t) => ({ expr: t < 19.0 ? 'bored' : 'squint', gaze: -0.5, arms: 'cross' }), 0.05)], { act: () => desk({}) }),
+  // "to sit down"
+  S(19.3, 'kit', 'push', on(0.36, Z0, HA - 0.02, 2.0, 1.55, 0.06, 36), [K('wife', 0.36, (tl, t) => ({ expr: t < 19.72 ? 'bored' : 'tired', gaze: -0.3, arms: 'cross' }), (tl, t) => 0.05 - 0.2 * backOut(seg(t, 19.5, 19.74)))], { act: () => desk({ lap: false }) }),
+  // "and create a proper budget."  - pencil on paper
+  S(19.9, 'kit', 'push', mv([-0.06, 1.86, -0.66], [0.03, 1.74, -0.8], [0, 0.76, -1.17], 40, [0, 0.79, -1.25], 0.003), [], { act: (t) => { show('note', 0, TY, -1.25, 1); noteBudget(seg(t, 19.95, 21.2)); const k = seg(t, 19.95, 21.2), r = Math.min(5, Math.floor(k * 6)), u = k * 6 - r; show('pen', -0.12 + 0.24 * u, TY + 0.026 + 0.004 * Math.abs(Math.sin(t * 40)), -1.37 + r * 0.056, 1).rotation.set(0.35, 0, -0.35); show('calc', 0.42, TY, -1.2, 0.8, -0.15); show('mug', -0.42, TY, -1.42, 1); }, macro: 1 }),
+  // "Our combined monthly take-home income was"  - two pay packets meet
+  S(21.24, 'kit', 'pull', mv([0.12, 1.34, 0.85], [-0.02, 1.24, 0.45], [0, 1.0, Z0], 43, [0, 1.1, Z0]), [K('hub', -0.35, (tl, t) => ({ expr: 'grin', gaze: 0.6, gazeY: 0.6, talk: t > 21.4, arms: 'clap' })), K('wife', 0.35, (tl, t) => ({ expr: 'grin', gaze: -0.6, gazeY: 0.6, arms: 'clap' }))], { act: (t) => { desk({ lap: false, piles: false }); const k = easeOut(seg(t, 21.45, 21.95)); show('cashS', -0.62 + 0.46 * k, TY, -1.24, 1.0, 0.3); show('cashS2', 0.62 - 0.46 * k, TY, -1.24, 1.0, -0.25); } }),
+  // "$9,283."  - the calculator says it
+  S(22.7, 'kit', 'push', mv([0.05, 1.68, -0.62], [-0.01, 1.54, -0.8], [0, 0.78, -1.22], 40, [0, 0.79, -1.28], 0.003), [], { act: (t) => { show('calc', 0, TY, -1.25, 1.25, 0); const D = [['9', 22.86], ['2', 23.2], ['8', 23.48], ['3', 23.76]], n = D.filter((d) => t >= d[1]).length; calcShow(['$0', '$9', '$92', '$928', '$9,283'][n]); press(t, D); show('cashS', -0.34, TY, -1.25, 1.2, 1.2); show('cashS2', 0.34, TY, -1.3, 1.2, -1.2); }, macro: 1 }),
+  // "That sounds like a pretty comfortable amount of money,"
+  S(24.66, 'liv', 'pull', mv([0.14, 1.22, 0.9], [-0.04, 1.2, 0.55], [0, 1.12, -2.1], 45, [0, 1.1, -2.0]), [P('hubL', -0.34, (tl, t) => ({ expr: 'grin', gaze: 0, talk, arms: 'glass', prop: 'cash', shades: t > 25.3 ? Math.max(0.01, backOut(seg(t, 25.3, 25.55))) : 0 }), -2.0), P('wifeL', 0.34, (tl, t) => ({ expr: 'laugh', arms: 'up', bob, shades: t > 25.45 ? Math.max(0.01, backOut(seg(t, 25.45, 25.7))) : 0 }), -2.0)], { act: (t) => { show('cash', 0, 0, -1.45, 1.9); num('n9283', t, 24.75, 0, 1.92, -2.05, 0.88); falling(t, 'cash', 23.2, { n: 60, z: -2.2 }); }, noPics: true }),
+  // "right?"  - and the look to camera
+  S(26.16, 'liv', 'push', on(-0.05, -2.0, HA + 0.02, 1.85, 1.35, 0.05, 35, 0.0), [P('hubL', -0.05, (tl, t) => ({ expr: t < 26.55 ? 'grin' : 'awkward', gaze: t < 26.55 ? 0 : 0.6, talk: t < 26.6, arms: 'glass', prop: 'cash', shades: 1, shadesY: 66 * smooth(seg(t, 26.3, 26.5)) }), -2.0)], { act: (t) => falling(t, 'cash', 23.2, { n: 24, z: -2.7, d: 0.8 }) }),
+  // "Well, apparently, we had managed to turn"
+  S(26.84, 'liv', 'pull', mv([-0.12, 1.42, 1.75], [0.05, 1.32, 1.3], [0, 0.98, -1.9], 46, [0, 1.0, -1.9]), [P('hubL', -0.62, (tl, t) => ({ expr: 'awkward', gaze: 0.6, gazeY: 0.6, talk, arms: 'point' }), -1.9), P('wifeL', 0.62, (tl, t) => ({ expr: 'confused', gaze: -0.6, gazeY: 0.6, arms: 'hips' }), -1.9)], { act: (t) => { show('cash', 0, 0, -1.9, 2.3 * (1 + 0.05 * Math.sin(t * 9) * seg(t, 27.3, 28.4))); num('n9283', t, 26.5, 0, 1.72, -2.2, 0.68); }, noSofa: true, noPics: true }),
+  // "that income into a"  - the pile starts to shake
+  S(28.7, 'liv', 'push', mv([0.06, 0.95, 0.15], [-0.02, 0.8, -0.15], [0, 0.42, -1.9], 46, [0, 0.4, -1.9]), [], { act: (t) => { const k = seg(t, 28.8, 29.66); show('cash', 0.03 * k * Math.sin(t * 60), 0, -1.9, 2.3 * (1 + 0.12 * k * Math.sin(t * 34)), 0.05 * k * Math.sin(t * 47)); }, red: (t) => seg(t, 28.9, 29.66), noSofa: true, shakeS: 0.4 }),
+  // "financial disaster."  - it was the debt all along
+  S(29.66, 'liv', 'zoom', mv([0.0, 0.98, 1.0], [0.04, 1.16, 1.5], [0, 1.0, -2.0], 48, [0, 1.0, -1.9]), [P('hubL', -0.86, { expr: 'scream', arms: 'up' }, -2.2), P('wifeL', 0.86, { expr: 'scream', arms: 'up' }, -2.2)], { act: (t) => { monster(t, 0, 0, -1.95, 1.0 * (0.5 + 0.5 * pop(t, 29.66, 0.3)), { open: 1, look: [0, 0] }); falling(t, 'cash', 29.66, { burst: true, y: 0.5, z: -1.7, n: 70 }); }, dark: 0.6, red: () => 0.8, noSofa: true, shakeS: 0.8 }),
+  // ---- "We owed money on"  "credit cards, student loans, a car loan, and even taxes."  - one move along the four of them
+  S(30.96, 'hal', 'pull', mv([0, 1.36, 0.45], [0.04, 1.3, 0.05], [0, 1.12, -2.2], 44, [0, 1.1, -2.2], 0.005), [P('hubL', -1.36, (tl, t) => ({ expr: 'awkward', gaze: 0.8, talk, arms: 'point', sweat: true }), -2.1), P('wifeL', -1.98, (tl, t) => ({ expr: 'sad', gaze: 1, arms: 'cover' }), -2.2)], { pan: (t) => step(t, [[0, -1.67], [31.4, HX4[0]], [32.3, HX4[1]], [33.02, HX4[2]], [33.86, HX4[3]]]), act: (t) => { [31.62, 32.48, 33.2, 34.06].forEach((a, i) => { const k = pop(t, a, 0.28); show('d' + i, HX4[i], 0.75, -2.2, 1.12 * k, 0.5 * Math.sin(t * 1.3 + i) * 0.5); show('p' + i, HX4[i], 1.76, -2.05, 0.82 * k); }); } }),
+  // "Our minimum monthly debt payments alone"  - feeding time
+  S(34.94, 'liv', 'pull', mv([-0.14, 1.34, 2.15], [0.0, 1.28, 1.8], [-0.04, 0.98, -2.1], 46, [0.1, 1.0, -2.0]), [P('hubL', -0.66, (tl, t) => ({ expr: 'sad', gaze: 1, arms: 'give' }), -1.85)], { act: (t) => { const c = [35.35, 35.95], op = Math.max(...c.map((a) => clamp(1 - Math.abs(t - a + 0.12) / 0.22))); monster(t, 0.36, 0, -2.2, 0.96, { open: 0.25 + 0.75 * op, look: [-0.6, -0.3], sq: 0.05 * Math.max(...c.map((a) => spring(t, a, 5, 9))), arm: 0.35 }); c.forEach((a, i) => { const q = seg(t, a - 0.45, a); if (q > 0 && q < 1) show(i ? 'cashS2' : 'cashS', lerp(-0.42, 0.34, q), 0.85 + 0.5 * Math.sin(q * Math.PI) - 0.28 * q, lerp(-1.7, -1.72, q), 1.1, q * 4, q * 3); }); }, noSofa: true }),
+  // "were almost $2,000."
+  S(36.5, 'liv', 'push', mv([0.1, 1.3, 1.65], [-0.02, 1.24, 1.25], [0, 1.16, -2.0], 45, [0, 1.1, -2.0]), [], { act: (t) => { monster(t, 0, 0, -2.2, 1.0, { open: t > 37.2 ? 0.9 : 0.4, look: [0, t > 37.0 ? -0.7 : 0], sq: 0.06 * spring(t, 37.2, 4, 6), arm: 0.9 }); num('n2000', t, 36.98, 0, 1.9, -1.8, 0.86); falling(t, 'cash', 37.2, { burst: true, y: 0.9, z: -1.9, n: 34 }); }, noSofa: true, noPics: true }),
+  // "But the biggest shock came"
+  S(38.32, 'kit', 'pull', on(-0.05, Z0, HA - 0.1, 2.25, 1.7, 0.1, 36), [K('hub', -0.05, (tl, t) => ({ expr: t < 38.95 ? 'confused' : 'shock', gazeY: 0.9, gaze: 0, arms: t < 38.95 ? 'hold' : 'cheeks', prop: t < 38.95 ? 'bill' : null }))], { act: () => desk({ lap: false }) }),
+  // "when we looked at our everyday spending."  - the receipt rolls out to our feet
+  S(39.4, 'kit', 'pull', mv([-0.16, 1.62, 1.5], [0.04, 1.5, 1.9], [0, 0.8, -1.3], 48, [0, 0.9, -1.6]), [K('hub', -0.4, { expr: 'shock', gazeY: 1, gaze: 0.5, arms: 'cheeks', sweat: true }), K('wife', 0.4, { expr: 'shock', gazeY: 1, gaze: -0.5, arms: 'cover' })], { act: (t) => { desk({ lap: false, piles: false }); receipt(0.12 + 0.88 * easeInOut(seg(t, 39.6, 40.7))); } }),
+  // "We were spending around $1,200"
+  S(41.0, 'mkt', 'pull', mv([0.14, 1.4, 1.25], [-0.03, 1.32, 0.9], [0, 1.1, -1.9], 46, [0, 1.1, -1.8]), [P('hubM', -0.4, (tl, t) => ({ expr: 'laugh', gaze: 0.4, gazeY: 0.5, arms: 'up', bob })), P('wifeM', 0.4, (tl, t) => ({ expr: 'grin', gaze: -0.4, gazeY: 0.5, arms: 'up', bob }))], { act: (t) => { show('cart', 0, 0, -1.4, 1); fillCart(t, 40.7, 0.1, 0, -1.4); num('n1200', t, 41.66, 0, 1.94, -2.0, 0.84); } }),
+  // "a month on food,"
+  S(42.76, 'mkt', 'push', mv([-0.3, 1.5, 0.2], [-0.06, 1.38, -0.05], [0, 0.82, -1.45], 45, [0, 0.8, -1.4], 0.004), [P('hubM', -0.42, { expr: 'grin', gaze: 0.6, gazeY: 1, arms: 'clap' }), P('wifeM', 0.42, { expr: 'laugh', gaze: -0.6, gazeY: 1, arms: 'clap' })], { act: (t) => { show('cart', 0, 0, -1.4, 1, 0, 0.02 * Math.sin(t * 13)); fillCart(t, 40.7, 0.1, 0, -1.4); } }),
+  // "had hundreds in personal expenses,"  - parcels, for both of them
+  S(43.92, 'liv', 'pull', mv([-0.14, 1.42, 1.5], [0.05, 1.32, 1.1], [0, 1.02, -1.9], 46, [0, 1.05, -1.9]), [P('hubL', -0.4, (tl, t) => ({ expr: t < 45.1 ? 'laugh' : 'awkward', gaze: 0.4, arms: t < 45.1 ? 'up' : 'shrug', bob: t < 45.1 })), P('wifeL', 0.4, (tl, t) => ({ expr: t < 45.2 ? 'laugh' : 'awkward', gaze: -0.4, arms: t < 45.2 ? 'up' : 'shrug', bob: t < 45.2 }))], { act: (t) => { const Q = [[-0.78, 0, -1.5], [0.8, 0, -1.55], [-0.2, 0, -1.3], [0.36, 0, -1.28], [-0.76, 1, -1.5], [0.8, 1, -1.55], [0.08, 1, -1.32], [-0.8, 2, -1.5], [0.8, 2, -1.55]], b = [0, 1, 2, 3, 4, 5, 6, 7, 8]; b.forEach((i) => { const [x, lv, z] = Q[i], q = clamp((t - 43.95 - i * 0.14) / 0.26); if (q <= 0) return; let y = 0; for (let j = 0; j < i; j++) if (Q[j][0] === x || (i === 6 && j === 3)) y += boxes[j].h0; show('box' + i, x, y + 2.4 * (1 - q * q), z, 1, 0.3 * (hash(i) - 0.5)); void lv; }); }, noSofa: true }),
+  // "and had already spent more than $1,000"
+  S(45.66, 'rest', 'pull', mv([0.14, 1.38, 1.05], [-0.03, 1.3, 0.7], [0, 1.1, Z0], 44, [0, 1.1, Z0]), [K('hubR', -0.35, (tl, t) => ({ expr: t < 46.7 ? 'grin' : 'full', gaze: 0.4, arms: 'mug', prop: 'fork', bob })), K('wifeR', 0.35, (tl, t) => ({ expr: 'laugh', gaze: -0.4, arms: 'glass', prop: 'juice', bob }))], { act: (t) => { feast(t, 45.5, 0.12); num('n1000', t, 46.6, 0, 1.86, -2.0, 0.84); } }),
+  // "eating at restaurants"
+  S(47.36, 'din', 'push', mv([-0.1, 1.24, 0.35], [0.05, 1.2, 0.05], [0, 0.99, Z0], 44, [0, 1.1, Z0]), [K('hubM', -0.34, { expr: 'full', gaze: 0.4, arms: 'mug', prop: 'burger', bob }), K('wifeM', 0.34, { expr: 'full', gaze: -0.4, arms: 'mug', prop: 'burger', bob })], { act: (t) => { feast(t, 45, 0.02); } }),
+  // "in less than three weeks."
+  S(48.36, 'din', 'pull', mv([-0.14, 1.46, 0.75], [0.05, 1.4, 0.4], [0, 1.3, -1.6], 44, [0, 1.42, -1.6], 0.004), [], { act: (t) => { show('cal', 0, 1.5, -1.6, 0.86, 0.05 * Math.sin(t * 2)); drawCal(Math.min(19, Math.max(3, Math.floor((t - 48.36) / 0.055)))); } }),
+  // "We also had savings and investments,"  - very small, very proud
+  S(49.68, 'spl', 'pull', mv([-0.12, 1.32, 1.0], [0.04, 1.24, 0.62], [0, 1.02, Z0], 43, [0, 1.1, Z0]), [P('hubL', -0.36, (tl, t) => ({ expr: 'grin', gaze: 0.6, gazeY: 0.5, arms: 'serve', talk })), P('wifeL', 0.36, (tl, t) => ({ expr: 'grin', gaze: -0.6, gazeY: 0.5, arms: 'serve' }))], { act: (t) => { const j = Math.abs(Math.sin(t * 7)) * 0.03; show('pigA', -0.36, 0.77 + j, -1.66, 0.8, 0.3); show('pigB', 0.36, 0.77 + 0.03 - j, -1.66, 0.8, -0.3); [50.2, 50.5, 50.8, 51.05].forEach((a, i) => { const q = seg(t, a - 0.35, a); if (q > 0 && q < 1) { const g = i ? (i === 1 ? 'coin2' : i === 2 ? 'coin3' : 'coin4') : 'coin'; show(g, i % 2 ? 0.36 : -0.36, 1.65 - 0.62 * q * q, -1.6, 1, t * 9); } }); } }),
+  // "but clearly, we weren't managing"  - the debt sits between them, eating the savings
+  S(51.36, 'liv', 'push', mv([0.14, 1.3, 1.35], [-0.03, 1.22, 0.95], [0, 1.0, -2.3], 46, [0, 1.0, -2.3]), [P('hubL', -0.7, (tl, t) => ({ expr: 'tired', gaze: 0.7, arms: 'hold' }), -1.95, -0.1), P('wifeL', 0.7, (tl, t) => ({ expr: 'bored', gaze: -0.7, arms: 'cross' }), -1.95, -0.1)], { act: (t) => { monster(t, 0, 0.3, -2.4, 0.74, { open: 0.4 + 0.5 * Math.abs(Math.sin(t * 8)), look: [0.4 * Math.sin(t * 2), 0.3], arm: 0.45 }); show('pigA', -0.36, 1.0, -2.1, 0.62, 0.3, 0.2 * Math.sin(t * 16)); show('pigB', 0.36, 1.0, -2.1, 0.62, -0.3, -0.2 * Math.sin(t * 16 + 1)); } }),
+  // "our money properly."
+  S(52.5, 'liv', 'push', mv([0.05, 1.12, -0.4], [-0.02, 1.08, -0.75], [0, 0.94, -2.4], 42, [0, 0.95, -2.3]), [P('hubL', -0.7, { expr: 'tired', gaze: 0.7, arms: 'hold' }, -1.95, -0.1), P('wifeL', 0.7, { expr: 'bored', gaze: -0.7, arms: 'cross' }, -1.95, -0.1)], { act: (t) => { monster(t, 0, 0.3, -2.4, 0.74, { open: 0.5 + 0.5 * Math.abs(Math.sin(t * 11)), look: [0, 0.5], arm: 0.45, sq: 0.05 * spring(t, 52.7, 5, 6) }); falling(t, 'cash', 52.5, { burst: true, y: 1.0, z: -2.0, n: 22 }); } }),
+  // "People couldn't understand"
+  S(53.36, 'sq', 'pull', mv([-0.3, 1.42, 1.55], [0.1, 1.36, 1.2], [0, 1.2, -2.0], 47, [0, 1.15, -2.0]), [P('c1', -0.66, { expr: 'shock', gaze: 0.5, arms: 'cover' }, -1.9), P('c3', 0.0, { expr: 'confused', gaze: 0, arms: 'shrug', bob }, -2.1), P('c6', 0.66, { expr: 'squint', gaze: -0.5, arms: 'cross' }, -1.9), P('c2', -1.05, { expr: 'shock', gaze: 0.5, arms: 'cheeks' }, -2.7), P('c4', 0.36, { expr: 'shock', gaze: 0, arms: 'cover' }, -2.8), P('c5', 1.1, { expr: 'confused', gaze: -0.5, arms: 'shrug' }, -2.7)], { act: (t) => { num('b0', t, 53.7, -0.44, 1.98, -1.75, 0.76); num('b1', t, 54.0, 0.52, 1.88, -1.7, 0.62); } }),
+  // "how two adults earning that much money"
+  S(54.52, 'sq', 'whip 1', mv([-0.12, 1.32, 1.05], [0.04, 1.26, 0.7], [0, 1.06, Z0], 43, [0, 1.1, Z0]), [P('hubL', -0.35, (tl, t) => ({ expr: 'awkward', gaze: t % 0.9 < 0.45 ? 0.8 : -0.8, arms: 'shrug', sweat: true })), P('wifeL', 0.35, (tl, t) => ({ expr: 'awkward', gaze: t % 1.1 < 0.5 ? -0.8 : 0.8, arms: 'hold' }))], { act: (t) => num('b2', t, 55.1, 0.0, 1.92, -1.85, 0.98) }),
+  // "had managed to accumulate so much debt"  - look up
+  S(56.02, 'sq', 'pull', mv([0.1, 1.05, 1.75], [-0.04, 1.2, 2.2], [0, 1.24, -2.3], 49, [0, 1.2, -2.2]), [P('hubL', -0.52, (tl, t) => ({ expr: 'awkward', gaze: 0.5, gazeY: -1, arms: 'cover', sweat: true }), -1.3), P('wifeL', 0.52, (tl, t) => ({ expr: 'awkward', gaze: -0.5, gazeY: -1, arms: 'cover' }), -1.3), P('c2', -1.3, { expr: 'shock', arms: 'cheeks', gaze: 1 }, -2.0), P('c6', 1.3, { expr: 'shock', arms: 'cheeks', gaze: -1 }, -2.0)], { act: (t) => { monster(t, 0, -1.8 * (1 - easeOut(seg(t, 56.1, 56.8))), -2.6, 1.15 + 0.1 * seg(t, 56.8, 57.9), { open: 0.9, look: [0.5 * Math.sin(t * 3), -0.6] }); num('b4', t, 57.3, 0.42, 2.12, -1.9, 0.8); }, shakeS: 0.25 }),
+  // "while still spending hundreds"
+  S(57.96, 'liv', 'pull', mv([-0.16, 1.42, 2.4], [0.05, 1.36, 2.0], [0, 1.0, -2.0], 48, [0, 1.05, -2.0]), [P('hubL', -0.34, (tl, t) => ({ expr: 'laugh', gaze: -0.4, arms: 'dance', bob, hat: 1 }), -1.75), P('wifeL', 0.36, (tl, t) => ({ expr: 'laugh', gaze: 0.4, arms: 'up', bob, shades: 1 }), -1.75)], { act: (t) => { show('junk', 0, 0, 0, 1); }, noSofa: true, conf: 58.0 }),
+  // "on unnecessary things."
+  S(59.16, 'liv', 'push', on(-0.2, -1.75, HA + 0.02, 2.5, 2.05, 0.08, 38), [P('hubL', -0.32, (tl, t) => ({ expr: t < 59.75 ? 'laugh' : 'full0', gaze: 0, arms: t < 59.75 ? 'dance' : 'down', bob: t < 59.75, hat: 1 }), -1.75), P('wifeL', 0.38, (tl, t) => ({ expr: t < 59.75 ? 'laugh' : 'neutral', arms: t < 59.75 ? 'up' : 'down', shades: 1, shadesY: 60 * smooth(seg(t, 59.8, 60.0)) }), -2.05)], { act: () => show('junk', 0, 0, 0, 1), noSofa: true, conf: 58.0 }),
+  // ================= EXPLANATION
+  // "But one detail"  - quiet; one light comes on
+  S(60.52, 'kit', 'push', on(0, Z0, HA - 0.12, 2.3, 1.75, 0.08, 36), [K('hub', 0, (tl, t) => ({ expr: t < 61.35 ? 'squint' : 'shock', gazeY: t < 61.35 ? 1 : -0.6, arms: t < 61.35 ? 'eat' : 'raise', prop: t < 61.35 ? null : 'pencil' }))], { act: (t) => { desk({ lap: false }); num('bulb', t, 61.32, 0.23, 1.46, -1.9, 0.85); } }),
+  // "actually did the math."
+  S(61.72, 'kit', 'push', mv([-0.06, 1.66, -0.64], [0.02, 1.52, -0.8], [0, 0.78, -1.22], 40, [0, 0.79, -1.28], 0.003), [], { act: (t) => { show('calc', 0, TY, -1.25, 1.25, 0); const D = [['8', 61.8], ['1', 61.92], ['−', 62.04], ['=', 62.2]]; (t < 62.2 ? calcShow('$81,000') : calcShow('IT WORKS!', '#0a7a30', 102)); press(t, D); show('note', -0.46, TY, -1.3, 0.8, 0.2); noteCut(0); show('mug', 0.38, TY, -1.42, 1); }, macro: 1, stars: [0, 0.95, -1.36, 62.2], starS: 0.4 }),
+  // "We noticed that if we changed our"
+  S(62.74, 'kit', 'pull', mv([0.1, 1.28, 0.8], [-0.03, 1.22, 0.4], [0, 1.02, Z0], 42, [0, 1.1, Z0]), [K('hub', -0.34, (tl, t) => ({ expr: 'grin', gaze: 0.7, talk, arms: 'raise', prop: 'pencil' })), K('wife', 0.34, (tl, t) => ({ expr: t < 63.4 ? 'confused' : 'grin', gaze: -0.6, arms: t < 63.4 ? 'eat' : 'clap' }))], { act: () => desk({ lap: false }) }),
+  // "spending habits,"
+  S(63.7, 'kit', 'push', mv([-0.05, 1.86, -0.66], [0.03, 1.76, -0.8], [0, 0.76, -1.17], 40, [0, 0.79, -1.25], 0.003), [], { act: (t) => { show('note', 0, TY, -1.25, 1); const k = seg(t, 63.76, 64.62); noteCut(k); const r = Math.min(2, Math.floor(k * 3.6)), u = clamp(k * 3.6 - r); show('pen', -0.15 + 0.33 * u, TY + 0.026, -1.36 + r * 0.075, 1).rotation.set(0.35, 0, -0.35); show('mug', -0.42, TY, -1.42, 1); show('calc', 0.42, TY, -1.2, 0.8, -0.15); }, macro: 1 }),
+  // "we could potentially become completely debt-free"  - the road
+  S(64.8, 'rd', 'pull', mv([-0.16, 1.3, 1.9], [0.06, 1.42, 1.5], [0, 1.02, -1.6], 47, [0, 1.05, -1.2]), [P('hubL', -0.62, (tl, t) => ({ expr: 'grin', gaze: 0.5, talk, arms: t > 65.6 ? 'up' : 'point' }), -0.95), P('wifeL', 0.62, (tl, t) => ({ expr: 'grin', gaze: -0.5, arms: t > 65.6 ? 'up' : 'clap', bob }), -0.95)], { act: (t) => { monster(t, 0, 0, -2.5, 1.0, { open: 0.3, look: [0, -0.6], mad: t > 65.6 ? -1 : 1, arm: t > 65.6 ? 0.1 : 0.9 }); num('nfree', t, 65.6, 0, 1.9, -1.4, 0.8); } }),
+  // "in around 23 months,"  - every month it gets smaller
+  S(66.5, 'rd', 'push', mv([0.1, 1.25, 0.9], [0.0, 1.15, -7.7], [0, 0.7, -2.2], 50, [0, 0.8, -2.2], 0.004, [0, 0.98, -11.0]), [P('hubL', -0.42, { expr: 'laugh', arms: 'up', bob }, -10.35), P('wifeL', 0.42, { expr: 'laugh', arms: 'up', bob }, -10.35)], { act: (t) => { const k = seg(t, 66.5, 67.66), m = Math.min(21, 1.6 + 20.4 * k), i = Math.floor(m), f = m - i, p = RD(i).lerp(RD(i + 1), f); monster(t, p.x * (1 - k * 0.3), 0.07 + 0.16 * Math.abs(Math.sin(m * Math.PI)) * (1 - 0.6 * k), p.z, lerp(1.0, 0.13, k), { mad: -1, look: [0, -0.4], arm: 0.6 }); num('n23', t, 66.95, 0, 1.92, -10.2, 1.12); }, conf23: 67.5 }),
   // ================= PAYOFF
-  // "The best part is watching her face."
-  S(59.56, 'garden', 'push', on(0, Z0, HA + 0.03, 1.8, 1.36, 0.04, 34, 0.0), [P('brideR', 0, (tl, t) => ({ expr: ['fake', 'confused', 'fake', 'twitch'][flip(t, 59.75, 0.45, 4)], gaze: Math.sin(t * 4) * 0.8, arms: 'down' }))]),
-  // "You can literally see her trying to figure out"
-  S(61.5, 'garden', 'pull', on(0, Z0, HA + 0.12, 2.0, 2.3, 0.08, 38), [P('brideR', 0, (tl, t) => ({ expr: 'confused', gaze: Math.sin(t * 5), gazeY: -0.8, arms: 'eat' }))], { qs: 61.75 }),
-  // "whether I've just complimented her or insulted her,"  - the needle can't decide
-  S(63.36, 'garden', 'push', mv([-0.06, 1.42, 0.15], [0.04, 1.38, -0.1], [0, 1.34, Z0], 44, [0, 1.3, Z0]), [P('brideR', 0, (tl, t) => ({ expr: t < 64.6 ? 'laugh' : 'twitch', gaze: 0, gazeY: -1, arms: t < 64.6 ? 'heart' : 'cheeks' }))], { meter: 63.44 }),
-  // "and I have absolutely"
-  S(65.5, 'bbq', 'pull', mv([-0.3, 1.26, 0.7], [-0.02, 1.2, 0.35], [-0.02, 1.03, Z0], 42, [0, 1.1, Z0]), [P('hubB', -0.36, (tl, t) => ({ expr: 'grin', arms: 'cross', gaze: 0 })), P('wifeB', 0.34, { expr: 'laugh', gaze: -1, arms: 'clap', bob: true })]),
-  // "no intention of stopping."
-  S(66.52, 'bbq', 'push', on(-0.36, Z0, HA, 1.75, 1.3, 0.06, 35), [P('hubB', -0.36, (tl, t) => ({ expr: 'grin', arms: t > 67.0 ? 'guns' : 'cross', shades: t > 66.7 ? Math.max(0.01, backOut(seg(t, 66.7, 66.95))) : 0 }))], { stars: [-0.36, 1.2, -1.9, 66.95] }),
-  // "I'll keep doing this until one of us"
-  S(68.06, 'park', 'pull', mv([-0.25, 1.35, 0.7], [0.05, 1.28, 0.3], [0, 1.06, -2.1], 46, [0, 1.1, -2.1]), [P('hubO', -0.42, { expr: 'grin', gaze: 1, talk: true, arms: 'glass', prop: 'cane' }, -2.1), P('brideO', 0.45, { expr: 'fake', gaze: -1, arms: 'hold' }, -2.1), P('wifeO', -1.0, { expr: 'laugh', gaze: 1, arms: 'clap' }, -2.85)]),
-  // "is no longer in the other's life."
-  S(69.5, 'park', 'push', on(0.45, -2.1, HA, 1.7, 1.25, 0.06, 35), [P('brideO', 0.45, (tl, t) => ({ expr: t > 69.8 ? 'twitch' : 'fake', gaze: -0.6, arms: 'hold' }), -2.1), P('hubO', -0.36, { expr: 'grin', gaze: 1, talk: true, arms: 'glass', prop: 'cane' }, -2.1)]),
-  // "Or until one of us dies."
-  S(71.08, 'grave', 'pull', mv([-0.12, 1.0, 0.75], [0.04, 1.04, 1.1], [0, 0.78, -2.45], 46, [0, 0.6, -2.4]), []),
-  // "Whichever comes first."  - still at it
-  S(72.46, 'grave', 'push', mv([0.08, 1.4, 1.45], [0, 1.42, 1.0], [0, 1.16, -2.45], 47, [0, 1.1, -2.3]), [P('ghostH', -0.44, (tl, t) => ({ expr: 'grin', arms: 'guns', gaze: 1, bob: true }), -2.22, (tl) => 0.95 * backOut(clamp(tl / 0.42)) - 0.4 + 0.02 * Math.sin(tl * 5)), P('ghostB', 0.44, (tl, t) => ({ expr: 'twitch', arms: 'hips', gaze: -1 }), -2.22, (tl) => 0.95 * backOut(clamp((tl - 0.12) / 0.42)) - 0.4 + 0.02 * Math.sin(tl * 5 + 2))]),
+  // "and suddenly, our $81,000 disaster"  - it shrinks in front of them
+  S(68.0, 'liv', 'pull', mv([0.14, 1.34, 1.45], [-0.03, 1.22, 1.0], [0, 0.98, -1.8], 46, [0, 1.0, -1.8]), [P('hubL', -0.64, (tl, t) => ({ expr: t < 69.6 ? 'squint' : 'grin', gaze: 0.7, gazeY: 0.5, arms: 'hips' }), -1.7), P('wifeL', 0.64, (tl, t) => ({ expr: t < 69.6 ? 'squint' : 'laugh', gaze: -0.7, gazeY: 0.5, arms: t < 69.6 ? 'cross' : 'clap' }), -1.7)], { act: (t) => { const k = smooth(seg(t, 68.95, 70.0)), s = lerp(0.84, 0.24, k) + 0.02 * Math.sin(t * 26) * seg(t, 68.9, 69.1) * (1 - k); monster(t, 0, 0, -1.9, s, { mad: t < 69.0 ? 1 : -1, open: 0.5, look: [0, -0.5 * k], arm: 0.8 - 0.4 * k }); show('n81', 0, lerp(1.86, 0.66, k), -1.75, lerp(0.74, 0.3, k) * pop(t, 68.7, 0.24), 0.05 * Math.sin(t * 2)); }, noSofa: true, noPics: true }),
+  // "didn't seem impossible to fix."
+  S(70.12, 'liv', 'push', mv([0.12, 1.0, 0.5], [0.0, 1.14, 0.3], [0, 0.84, -1.7], 44, [0, 0.9, -1.7], 0.005, [0, 0.96, -1.8]), [P('hubL', -0.42, (tl, t) => ({ expr: t > 71.1 ? 'grin' : 'laugh', gaze: t > 71.1 ? 0 : 0.6, gazeY: t > 71.1 ? 0 : 1, arms: t > 71.1 ? 'guns' : 'hips' })), P('wifeL', 0.42, (tl, t) => ({ expr: 'laugh', gaze: -0.4, arms: t > 71.1 ? 'up' : 'clap', bob: t > 71.1 }))], { act: (t) => { show('stool', 0, 0, -1.6); monster(t, 0, 0.655 + 0.04 * Math.abs(Math.sin(t * 9)), -1.6, 0.25, { mad: -1, look: [0.6 * Math.sin(t * 5), 0.6], arm: 0.9, wob: 2 }); }, noSofa: true, conf: 70.95, stars: [0, 1.15, -1.7, 71.1] }),
 ];
-export const total = 74.0;
-for (const s of SHOTS) { const front = s.cast.filter((c) => typeof c[1] === 'number' && typeof c[2] === 'number'); if (s.cam.on || front.length < 2 || s.cast.length !== front.length) continue; const zf = Math.max(...front.map((c) => c[2])), xs = front.filter((c) => zf - c[2] < 0.12 || (zf - c[2] < 0.22 && c[0].startsWith('hub'))).map((c) => c[1]); if (xs.length < 2) continue;
+export const total = 72.4;
+for (const s of SHOTS) { const front = s.cast.filter((c) => typeof c[1] === 'number' && typeof c[2] === 'number'); if (s.cam.on || s.pan || front.length < 2 || s.cast.length !== front.length) continue; const zf = Math.max(...front.map((c) => c[2])), xs = front.filter((c) => zf - c[2] < 0.12 || (zf - c[2] < 0.22 && c[0].startsWith('hub'))).map((c) => c[1]); if (xs.length < 2) continue;
   const x0 = Math.min(...xs), x1 = Math.max(...xs), D = (x1 - x0 + 0.58) / (2 * Math.tan(s.cam.fov * Math.PI / 360) * W / H), near = Math.min(s.cam.a.z, s.cam.b.z) - zf, add = D - near; if (add > 0) { s.cam.a.z += add; s.cam.b.z += add; } const dx = (x0 + x1) / 2 - s.cam.look.x; s.cam.look.x += dx; s.cam.a.x += dx; s.cam.b.x += dx; }
 SHOTS.forEach((s, i) => { s.t0 = s.at; s.dur = (SHOTS[i + 1]?.at ?? total) - s.at; s.mood ??= 'day'; });
 const shotAt = (t) => { let s = SHOTS[0]; for (const x of SHOTS) if (t >= x.at) s = x; return s; };
@@ -186,28 +180,18 @@ const moodAt = (s, t) => R(s.mood, t - s.t0, t);
 // ---------- props for the shot ----------
 function dress(s, t) {
   for (const k in SETS) SETS[k].g.visible = k === s.set;
-  const night = s.mood === 'night';
-  sign3.visible = !night && s.at < 40 && !s.buffet; sign2.visible = night; bufG.visible = !!s.buffet; disco.visible = night; if (night) { disco.rotation.y = t * 1.2; disL.forEach((l, i) => { l.intensity = 3.2 + 1.6 * Math.sin(t * 7 + i * 3); l.position.set(Math.sin(t * 2.4 + i * 3.1) * 1.8, 1.9, -1.2); }); } else disL.forEach((l) => { l.intensity = 0; });
-  codes.forEach((m, i) => { const on = !!s.code && flip(t, DC[0], DC[1], 4) === i; m.visible = on; if (on) { const q = seg(t, DC[0] + i * DC[1], DC[0] + i * DC[1] + 0.2); m.scale.set(1, Math.max(0.02, backOut(q)), 1); } });
-  lip.forEach((m, i) => { const a = s.lip ? s.lip[i] : 99; m.visible = t >= a; m.scale.setScalar(t >= a ? 0.6 + 0.4 * pop(t, a, 0.14) : 1); }); lipTxt.visible = !!s.lip && t > 21.82;
-  setBoard(s.stamp !== undefined && t >= s.stamp ? 1 : 0);
-  if (s.note) { const k = seg(t, s.note[0], s.note[1]), r = Math.min(2, Math.floor(k * 3)), u = k * 3 - r; drawNote(k); pen.position.set(NB.x - 0.09 + 0.17 * Math.min(1, u) * (k < 1 ? 1 : 0.9), NB.y + 0.016 + (k < 1 ? 0.004 * Math.abs(Math.sin(t * 40)) : 0.02), NB.z - 0.06 + r * 0.061 + (k < 1 ? 0.004 * Math.sin(t * 33) : 0.02)); }
-  easel.visible = !!s.easel; if (s.easel) { s.easel(t); const f = s.flipY, q = f && t > f[0] && t < f[0] + f[1] * f[2] ? ((t - f[0]) % f[1]) / f[1] : 1; easel.rotation.x = f ? -0.12 * (1 - q) : 0; easel.position.y = EZ.y + (f ? 0.02 * Math.sin(q * Math.PI) : 0); }
-  phone.visible = !!s.phone; if (s.phone) { const [x, y, z, a, b, r] = s.phone; phone.position.set(x, y + 0.004 * Math.sin(t * 2.1), z); phone.rotation.set(-0.06, 0.05 * Math.sin(t * 1.4), -0.03); drawPhone(Math.round(Q.length * seg(t, a, b)), seg(t, r, r + 0.24)); }
-  meter.visible = s.meter !== undefined; if (meter.visible) { const k = pop(t, s.meter - 0.1, 0.24); meter.scale.setScalar(Math.max(0.001, 0.76 * k)); meter.position.set(0, 1.68, Z0 + 0.06); const a = lerp(0, 1, smooth(seg(t, 63.75, 64.0))) - 1.9 * smooth(seg(t, 64.68, 64.95)) + 0.75 * smooth(seg(t, 65.2, 65.35)); needle.rotation.z = a * 1.15 + 0.09 * Math.sin(t * 23); }
-  { const k = s.clock ? easeInOut(seg(t, s.clock[0], s.clock[1])) : 1, m = 60 * k; hMin.rotation.z = -(m / 60) * Math.PI * 2; hHour.rotation.z = -(7 + m / 60) / 12 * Math.PI * 2; }
-  confetti.forEach((m, i) => { const q = s.conf !== undefined ? t - s.conf - 0.25 * hash(i * 9) : -1; m.visible = q > 0; if (q <= 0) return; const sd = i % 2 ? 1 : -1, v = 1.4 + 1.6 * hash(i * 5); m.position.set(sd * 1.15 - sd * (0.5 + 1.1 * hash(i * 3)) * (1 - Math.exp(-q * 2.2)) + 0.05 * Math.sin(q * 6 + i), Math.max(0.03, 0.8 + v * (1 - Math.exp(-q * 2.6)) - 0.42 * q * q - 0.1 * q), -2.0 + 0.9 * hash(i * 7)); m.rotation.set(q * 6 + i, q * 5 + i * 2, i); });
-  stars.forEach((m, i) => { const st = s.stars, q = st ? t - st[3] - 0.03 * (i % 4) : -1; m.visible = q > 0 && q < 0.7; if (!m.visible) return; const a = i / 14 * 6.283 + 0.3, r = 0.28 + 0.34 * easeOut(clamp(q / 0.6)); m.position.set(st[0] + Math.cos(a) * r, st[1] + Math.sin(a) * r * 1.05, st[2]); m.scale.setScalar(Math.max(0.01, Math.sin(Math.PI * clamp(q / 0.7)) * (0.6 + 0.6 * hash(i)))); m.rotation.z = q * 3 + i; });
-  puffs.forEach((m, i) => { m.visible = false;
-    if (s.spray) { const q = t - s.spray[0] - i * 0.075; if (q > 0 && q < 0.8 && t < s.spray[1] + 0.8) { m.visible = true; const sd = i % 2 ? 1 : -1, k = easeOut(q / 0.8); m.position.set(-0.92 + sd * (0.62 - 0.38 * k), 1.42 + 0.14 * k + 0.1 * hash(i), -2.28); m.scale.setScalar(0.35 + 0.9 * k); m.material.opacity = 0.75 * (1 - k); } }
-    if (s.steam) { const k = (t * 1.3 + i / 12) % 1, sd = i % 2 ? 1 : -1; m.visible = true; m.position.set(s.steam[0] + sd * (0.2 + 0.4 * k), s.steam[1] - 0.12 + 0.3 * k, s.steam[2]); m.scale.setScalar(0.25 + 0.6 * k); m.material.opacity = 0.8 * (1 - k); }
-    if (s.grill && i < 7) { const k = (t * 0.5 + i / 7) % 1; m.visible = true; m.position.set(-1.3 + 0.1 * Math.sin(i * 2.3 + t), 0.95 + k * 0.9, -2.35); m.scale.setScalar(0.5 + k); m.material.opacity = 0.28 * Math.sin(Math.PI * k); } });
-  qMarks.forEach((m, i) => { const z = s.zzz !== undefined, st = (s.qs ?? s.zzz ?? 0) + i * 0.16; m.visible = s.qs !== undefined && t >= st; if (!m.visible) return; const a = Math.PI * (0.1 + 0.2 * i), k = pop(t, st, 0.28); m.position.set(-Math.cos(a) * 0.36, HA + 0.14 + Math.sin(a) * 0.27 + 0.012 * Math.sin(t * 5 + i), Z0 + 0.02); m.scale.setScalar(Math.max(0.001, k * 0.7)); m.rotation.z = 0.35 * Math.cos(a) + 0.12 * Math.sin(t * 6 + i * 2); void z; });
+  for (const k in DYN) DYN[k].visible = false; for (const m of air) m.visible = false;
+  sofaG.visible = !s.noSofa; wallG.visible = !s.noPics; SETS.mkt.g.getObjectByName('mktSign').visible = s.at !== 41.0;
+  if (s.act) s.act(t);
+  confetti.forEach((m, i) => { const at = s.conf ?? s.conf23, zz = s.conf23 !== undefined ? -8.2 : 0, q = at !== undefined ? t - at - 0.25 * hash(i * 9) : -1; m.visible = q > 0; if (q <= 0) return; const sd = i % 2 ? 1 : -1, v = 1.4 + 1.6 * hash(i * 5); m.position.set(sd * 1.15 - sd * (0.5 + 1.1 * hash(i * 3)) * (1 - Math.exp(-q * 2.2)) + 0.05 * Math.sin(q * 6 + i), Math.max(0.03, 0.8 + v * (1 - Math.exp(-q * 2.6)) - 0.42 * q * q - 0.1 * q), zz - 2.0 + 0.9 * hash(i * 7)); m.rotation.set(q * 6 + i, q * 5 + i * 2, i); });
+  stars.forEach((m, i) => { const st = s.stars, q = st ? t - st[3] - 0.03 * (i % 4) : -1, k0 = s.starS ?? 1; m.visible = q > 0 && q < 0.7; if (!m.visible) return; const a = i / 14 * 6.283 + 0.3, r = k0 * (0.28 + 0.34 * easeOut(clamp(q / 0.6))); m.position.set(st[0] + Math.cos(a) * r, st[1] + Math.sin(a) * r * 1.05, st[2]); m.scale.setScalar(k0 * Math.max(0.01, Math.sin(Math.PI * clamp(q / 0.7)) * (0.6 + 0.6 * hash(i)))); m.rotation.z = q * 3 + i; });
+  for (const m of puffs) m.visible = false; for (const m of qMarks) m.visible = false;
 }
 
 // ---------- pose the world ----------
 const camera = new THREE.PerspectiveCamera(40, W / H, 0.01, 40);
 const eye = V(0, 0, 0), right = V(0, 0, 0), up = V(0, 0, 0), lookV = V(0, 0, 0), keyP = V(0, 0, 0);
+const focusV = V(0, 0, 0);
 const posed = {};
 function pose(t, s) {
   const tl = t - s.t0, u = clamp(tl / s.dur);
@@ -219,13 +203,13 @@ function pose(t, s) {
     p.shadow.visible = !p.ghost && p.g.position.y < 0.1; posed[id] = st;
   }
   dress(s, t);
-  const E = SETS[s.set], night = s.mood === 'night', dim = night ? 0.42 : 1, f = s.cam.focus, macro = eye.copy(s.cam.b).distanceTo(f) < 0.95;
+  const E = SETS[s.set], red = s.red ? s.red(t) : 0, dark = Math.max(s.dark ?? 0, 0.45 * red), dim = 1 - 0.55 * dark, f = focusV.copy(s.cam.focus), macro = !!s.macro; f.x += s.pan ? s.pan(t) : 0; if (s.set === 'rd') f.z = lerp(f.z, s.cam.lookB ? -10.3 : f.z, u);
+  disL.forEach((l, i) => { l.intensity = 5.5 * red; l.color.set(0xff3020); l.position.set((i ? 1 : -1) * 1.5, 0.7, f.z + 0.9); }); livWin.forEach((m) => m.color.setRGB(...(s.dark ? [0.16, 0.14, 0.3] : [0.9, 0.9, 0.9])));
   scene.background.set(E.bg); scene.fog.near = E.fog[0]; scene.fog.far = E.fog[1]; scene.environmentIntensity = E.env * dim;
-  hemi.color.set(E.hemi[0]); hemi.groundColor.set(E.hemi[1]); hemi.intensity = E.hemi[2] * dim; if (night) hemi.color.set(0x8a90ff);
-  sun.color.set(E.sun[0]); sun.intensity = E.sun[1] * (night ? 0.12 : 1); sun.position.set(...E.sun[2]);
+  hemi.color.set(E.hemi[0]); hemi.groundColor.set(E.hemi[1]); hemi.intensity = E.hemi[2] * dim;
+  sun.color.set(E.sun[0]); sun.intensity = E.sun[1] * dim; sun.position.set(...E.sun[2]);
   key.color.set(E.key); key.target.position.set(f.x, f.y - 0.25, f.z); keyP.set(f.x + 1.05, Math.min(f.y + 1.45, 2.75), f.z + 2.1); if (macro) keyP.set(f.x + 0.5, f.y + 0.9, f.z + 0.75);
-  key.position.copy(keyP); key.intensity = (macro ? 2.2 : 9.5) * E.kI * (night ? 0.8 : 1);
-  const pano = SETS.garden.g.children[0]; pano.material.color.setScalar(night ? 0.13 : 0.85);
+  key.position.copy(keyP); key.intensity = (macro ? 2.2 : 9.5) * E.kI * (1 - 0.3 * dark);
   return u;
 }
 function drawPeople(t, s) {
@@ -234,15 +218,15 @@ function drawPeople(t, s) {
 function shoot(t, s, u, k, n) {
   const p = easeInOut(u) * 0.55 + u * 0.45, c = s.cam;      // never fully at rest at the ends: the cut takes over a moving camera
   eye.copy(c.a).lerp(c.b, p); lookV.copy(c.look); if (c.lookB) lookV.lerp(c.lookB, p);
-  const near = eye.distanceTo(c.focus) < 1.0 ? 0.25 : 1; eye.x += 0.004 * Math.sin(t * 1.3) * near; eye.y += 0.003 * Math.sin(t * 1.7 + 1) * near;
+  if (s.pan) { const px = s.pan(t); eye.x += px; lookV.x += px; }
+  const near = s.macro ? 0.25 : eye.distanceTo(c.focus) < 1.0 ? 0.25 : 1; eye.x += 0.004 * Math.sin(t * 1.3) * near; eye.y += 0.003 * Math.sin(t * 1.7 + 1) * near;
   if (s.shakeS) { const e = 0.012 * s.shakeS; eye.x += e * Math.sin(t * 47); eye.y += e * Math.sin(t * 61 + 1); lookV.y += e * 0.7 * Math.sin(t * 53 + 2); }
-  if (s.stamp !== undefined) { const e = 0.02 * spring(t, s.stamp, 9, 11); eye.y += e; lookV.y += e; }
   const tr = transAt(s, t); camera.fov = c.fov * tr.fov;
   if (tr.push) { const fw = lookV.clone().sub(eye).normalize(); eye.addScaledVector(fw, tr.push); lookV.addScaledVector(fw, tr.push); }
   camera.position.copy(eye); camera.up.set(0, 1, 0); camera.lookAt(lookV); if (tr.yaw) camera.rotateY(-tr.yaw);
   camera.updateMatrixWorld(); camera.updateProjectionMatrix();
   if (n === 1) return;
-  const F = eye.distanceTo(c.focus), a = Math.sqrt(halton(k + 1, 2)) * c.ap, b = halton(k + 1, 3) * Math.PI * 2, lx = Math.cos(b) * a, ly = Math.sin(b) * a;
+  const F = eye.distanceTo(focusV), a = Math.sqrt(halton(k + 1, 2)) * c.ap, b = halton(k + 1, 3) * Math.PI * 2, lx = Math.cos(b) * a, ly = Math.sin(b) * a;
   right.setFromMatrixColumn(camera.matrixWorld, 0); up.setFromMatrixColumn(camera.matrixWorld, 1);
   camera.position.addScaledVector(right, lx).addScaledVector(up, ly); camera.updateMatrixWorld();
   const e = camera.projectionMatrix.elements, jx = halton(k + 1, 5) - 0.5, jy = halton(k + 1, 7) - 0.5;
@@ -252,13 +236,13 @@ function shoot(t, s, u, k, n) {
 function jitterKey(s, k, n) { const j = n > 1 ? 0.3 : 0; key.position.set(keyP.x + (halton(k + 1, 11) - 0.5) * j, keyP.y, keyP.z + (halton(k + 1, 13) - 0.5) * j); }
 
 // ---------- captions: 1-3 words at a time from the real word timings, each word pops in as it is spoken ----------
-const KEYWORDS = new Set(['friend', 'comment', 'outfit', 'wedding', 'backhanded', 'compliments', 'years', 'married', 'somehow', 'three-day', 'multiple', 'meals', 'two', 'ceremonies', 'different', 'everything', 'third', 'exhausted', 'party', 'effort', 'hair', 'makeup', 'fourth', 'another', 'final', 'brunch', 'greeted', 'wife', 'hi', 'wow', 'comfy', 'tone', 'insult', 'brushed', 'stressed', 'theory', 'decided', 'a**hole', 'repay', 'slowly', 'whenever', 'wonderful', 'love', 'vanity', 'natural', 'super', 'favourite', 'attitude', 'whenever', 'always', 'time', 'best', 'face', 'literally', 'figure', 'complimented', 'insulted', 'absolutely', 'no', 'intention', 'stopping', 'keep', 'longer', 'life', 'dies', 'first']);
+const KEYWORDS = new Set(['make', 'wife', 'finally', 'combine', 'finances', 'absolutely', 'terrifying', 'debt', 'married', 'years', 'separate', 'expenses', 'idea', 'credit', 'accumulated', 'convinced', 'budget', 'proper', 'combined', 'income', 'comfortable', 'money', 'right', 'apparently', 'managed', 'disaster', 'owed', 'cards', 'student', 'loans', 'car', 'taxes', 'minimum', 'payments', 'biggest', 'shock', 'everyday', 'spending', 'month', 'food', 'hundreds', 'personal', 'restaurants', 'weeks', 'savings', 'investments', 'clearly', 'properly', 'people', 'understand', 'adults', 'earning', 'accumulate', 'unnecessary', 'things', 'detail', 'math', 'noticed', 'changed', 'habits', 'potentially', 'completely', 'debt-free', 'months', 'suddenly', 'impossible', 'fix', 'take-home']);
 const CHUNKS = [];
 { let cur = [];
   for (const w of WORDS) { cur.push(w); if (cur.length >= 3 || /[.,!?:…]$/.test(w[0])) { CHUNKS.push(cur); cur = []; } }
   if (cur.length) CHUNKS.push(cur);
   CHUNKS.forEach((c, i) => { c.start = c[0][1] - 0.05; c.end = Math.min((CHUNKS[i + 1]?.[0][1] ?? 99) - 0.03, c.at(-1)[2] + 0.6); let hit = false;
-    c.forEach((w) => { const k = w[0].toLowerCase().replace(/[^a-z0-9*'-]/g, ''); w.hi = w[3] === 'b' || (!hit && KEYWORDS.has(k)); if (w.hi) hit = true; }); });
+    c.forEach((w) => { const k = w[0].toLowerCase().replace(/[^a-z0-9*'-]/g, ''); w.hi = w[0][0] === '$' || w[0] === '23' || (!hit && !c.some((q) => q[0][0] === '$' || q[0] === '23') && KEYWORDS.has(k)); if (w.hi) hit = true; }); });
 }
 const capCanvas = Object.assign(document.createElement('canvas'), { width: W, height: H }), cg = capCanvas.getContext('2d');
 const capTex = new THREE.CanvasTexture(capCanvas); capTex.colorSpace = THREE.NoColorSpace;

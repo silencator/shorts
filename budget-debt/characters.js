@@ -8,39 +8,24 @@ const HX = 256, HY = 178, HR = 138;      // head centre and radius
 const SH_Y = 352;                         // shoulder line
 
 // ---------- people ----------
-const HUB = { hair: 'side', hairCol: '#4a2f1c', stubble: true }, WIFE = { hair: 'bob', hairCol: '#b5552a', lips: true, lash: true }, BR = { hair: 'bun', hairCol: '#e0b45a', lips: true, lash: true, lipCol: '#d8305a' };
+const HUB = { hair: 'quiff', hairCol: '#2b2018', stubble: true }, WIFE = { hair: 'long', hairCol: '#9a4a22', lips: true, lash: true };
 export const CAST = {
-  // the narrator
-  hub:   { ...HUB, outfit: 'casual', col: '#5b8fb0', pants: '#cdb98e', blazer: '#2f4a68' },          // the final brunch
-  hubT:  { ...HUB, outfit: 'suit', col: '#20222c', tie: '#20222c', bow: true },                       // black tie
-  hubH:  { ...HUB, outfit: 'casual', col: '#e8743a', pants: '#e9dfc4', floral: ['#ffe08a', '#fff4e0', '#3aa38c'] },   // beach formal
-  hubK:  { ...HUB, outfit: 'suit', col: '#7a2f3f', tie: '#e8c86a' },                                  // cocktail
-  hubD:  { ...HUB, outfit: 'casual', col: '#2f3a36', pants: '#23262e', knit: true },                  // the den
-  hubC:  { ...HUB, outfit: 'casual', col: '#3f7a5a', pants: '#33415c', knit: true },                  // cafe
-  hubB:  { ...HUB, outfit: 'casual', col: '#c8402e', pants: '#33415c', plaid: true, apron: true },     // barbecue
-  hubR:  { ...HUB, outfit: 'suit', col: '#33456b', tie: '#d8a23a' },                                  // restaurant
-  hubO:  { hair: 'oldman', hairCol: '#e4e1da', outfit: 'casual', col: '#8a6a4a', pants: '#4a4640', knit: true, glasses: true, stache: true },
+  // the husband (the narrator)
+  hub:   { ...HUB, outfit: 'casual', col: '#2f8f8a', pants: '#33415c', knit: true },                 // at the kitchen table
+  hubL:  { ...HUB, outfit: 'casual', col: '#e0a030', pants: '#33415c', hood: true },                 // at home, by day
+  hubM:  { ...HUB, outfit: 'casual', col: '#c8402e', pants: '#33415c', plaid: true },                // groceries
+  hubR:  { ...HUB, outfit: 'suit', col: '#33456b', tie: '#d8a23a' },                                 // dinner out
+  hubW:  { ...HUB, outfit: 'suit', col: '#23262e', tie: '#23262e', bow: true, flower: true },        // the wedding photo
   // the wife
-  wife:  { ...WIFE, outfit: 'dress', col: '#6fae8c', floral: ['#fff4e0', '#ffd27a', '#f08a9a'], cardi: '#f3e6cc' },
-  wifeT: { ...WIFE, outfit: 'gown', col: '#8a1f3a' }, wifeH: { ...WIFE, outfit: 'dress', col: '#2f9fb0', floral: ['#ffe08a', '#ff8f6a', '#fff'], lei: true }, wifeK: { ...WIFE, outfit: 'dress', col: '#e0a52e', sparkle: true },
-  wifeV: { ...WIFE, outfit: 'casual', col: '#f0b8c4', pants: '#f0b8c4', robe: true, curlers: true },
-  wifeC: { ...WIFE, outfit: 'casual', col: '#d9783a', pants: '#3a4a6a', knit: true }, wifeB: { ...WIFE, outfit: 'dress', col: '#e8c23a', floral: ['#fff', '#e8743a', '#fff'] }, wifeR: { ...WIFE, outfit: 'dress', col: '#2f6e5f' },
-  wifeO: { ...WIFE, hair: 'granbun', hairCol: '#d9d6d2', outfit: 'casual', col: '#6fae8c', pants: '#54465e', knit: true, glasses: true, pearls: true },
-  // the bride
-  bride: { ...BR, tiara: true, outfit: 'bride', col: '#fdfaf4', veil: true },
-  brideL:{ ...BR, tiara: true, outfit: 'bride', col: '#fdfaf4', lei: true },
-  brideB:{ ...BR, tiara: true, outfit: 'dress', col: '#fdfaf4', sparkle: true, sash: 'BRIDE', veil: true },   // brunch
-  brideG:{ ...BR, hair: 'bunmess', outfit: 'casual', col: '#e85a9a', pants: '#3a3148', band: '#7be0e0' },     // straight from the gym
-  brideF:{ ...BR, outfit: 'gown', col: '#7a3fa8', sparkle: true, fur: '#f6efe6', pearls: true },              // overdressed at a barbecue
-  brideR:{ ...BR, outfit: 'gown', col: '#c8203c', pearls: true },
-  brideO:{ ...BR, hair: 'granbun', hairCol: '#eee6da', outfit: 'casual', col: '#c86aa0', pants: '#54465e', fur: '#f6efe6', pearls: true, glasses: true },
-  groom: { hair: 'quiff', hairCol: '#2b2018', outfit: 'suit', col: '#23262e', tie: '#23262e', bow: true, flower: true },
-  groomL:{ hair: 'quiff', hairCol: '#2b2018', outfit: 'casual', col: '#f4efe2', pants: '#d8c69c', lei: true },
-  // guests
-  g1: { hair: 'long', hairCol: '#3a2418', outfit: 'dress', col: '#d8709a', lips: true, lash: true }, g2: { hair: 'curly', hairCol: '#1f1a1a', outfit: 'suit', col: '#4a6a8a', tie: '#f0c04a' },
-  g3: { hair: 'bald', outfit: 'suit', col: '#6a5a8a', tie: '#f0e0c0', glasses: true, beard: '#5a4a3a' }, g4: { hair: 'pony', hairCol: '#d9a24a', outfit: 'dress', col: '#3f8fb0', lips: true, lash: true },
-  priest: { hair: 'oldman', hairCol: '#cfcac0', outfit: 'gown', col: '#2a2a32', stole: '#e8c86a', glasses: true },
-  ghostH: { hair: 'oldman', hairCol: '#e4e1da', outfit: 'casual', col: '#8fb4d8', pants: '#8fb4d8', glasses: true, stache: true, ghost: true }, ghostB: { ...BR, hair: 'granbun', hairCol: '#eee6da', outfit: 'casual', col: '#e0a8d0', pants: '#e0a8d0', fur: '#f6efe6', pearls: true, glasses: true, ghost: true },
+  wife:  { ...WIFE, outfit: 'casual', col: '#e8705a', pants: '#3a3148', knit: true },
+  wifeL: { ...WIFE, outfit: 'dress', col: '#5a9ad0', floral: ['#fff4e0', '#ffd27a', '#f6a5bd'] },
+  wifeM: { ...WIFE, outfit: 'casual', col: '#8a6ac0', pants: '#3a4a6a', hood: true },
+  wifeR: { ...WIFE, outfit: 'dress', col: '#2f6e5f', sparkle: true },
+  wifeW: { ...WIFE, outfit: 'bride', col: '#fdfaf4', veil: true },
+  // people
+  c1: { hair: 'bob', hairCol: '#e0b45a', outfit: 'dress', col: '#d8709a', lips: true, lash: true }, c2: { hair: 'curly', hairCol: '#1f1a1a', outfit: 'casual', col: '#4a6a8a', pants: '#5a4a3a' },
+  c3: { hair: 'bald', outfit: 'suit', col: '#6a5a8a', tie: '#f0e0c0', glasses: true, beard: '#5a4a3a' }, c4: { hair: 'granbun', hairCol: '#d9d6d2', outfit: 'casual', col: '#6fae8c', pants: '#54465e', knit: true, glasses: true, pearls: true },
+  c5: { hair: 'cap', outfit: 'casual', col: '#3f8fb0', pants: '#33415c' }, c6: { hair: 'pony', hairCol: '#3a2418', outfit: 'casual', col: '#e8b04a', pants: '#3a3148', lips: true, lash: true },
 };
 
 // ---------- helpers ----------
@@ -164,7 +149,7 @@ function overlays(c, s, seed) {
   if (s.outfit === 'casual' && s.floral) { c.beginPath(); c.rect(HX - 96, top + 8, 192, 280); flowers2d(c, s.floral, seed, HX - 96, top + 10, HX + 96, top + 280, 18); line(c, [[HX, top + 20], [HX, 632]], 5); }
   if (s.blazer) for (const d of [-1, 1]) { poly(c, [[HX + d * 30, top - 2], [HX + d * 70, top - 2], [HX + d * 108, top + 22], [HX + d * 118, 676], [HX + d * 30, 676], [HX + d * 44, 520]], s.blazer, true, 7); poly(c, [[HX + d * 30, top], [HX + d * 62, top + 4], [HX + d * 66, top + 92], [HX + d * 42, top + 170]], 'rgba(255,255,255,0.13)', true, 5); }
   if (s.robe) { poly(c, [[HX - 34, top], [HX + 34, top], [HX, top + 150]], '#fff6f0', true, 6); line(c, [[HX - 106, 560], [HX + 106, 560]], 16, '#d8708a'); }
-  if (s.apron) { poly(c, [[HX - 52, top + 50], [HX + 52, top + 50], [HX + 86, 520], [HX + 90, 760], [HX - 90, 760], [HX - 86, 520]], '#f7f2e6', true, 7); c.fillStyle = '#c8402e'; c.font = '900 40px Montserrat'; c.textAlign = 'center'; c.fillText('GRILL', HX, 480); c.fillText('DAD', HX, 524); }
+  if (s.apronX) { poly(c, [[HX - 52, top + 50], [HX + 52, top + 50], [HX + 86, 520], [HX + 90, 760], [HX - 90, 760], [HX - 86, 520]], '#f7f2e6', true, 7); c.fillStyle = '#c8402e'; c.font = '900 40px Montserrat'; c.textAlign = 'center'; c.fillText('GRILL', HX, 480); c.fillText('DAD', HX, 524); }
   if (s.stole) for (const d of [-1, 1]) poly(c, [[HX + d * 22, top], [HX + d * 52, top], [HX + d * 50, 690], [HX + d * 22, 690]], s.stole, true, 5);
   if (s.sash) { c.save(); c.translate(HX, top + 100); c.rotate(0.62); poly(c, [[-138, -25], [138, -25], [138, 25], [-138, 25]], '#ff7fb0', true, 6); c.fillStyle = '#fff'; c.font = '900 38px Montserrat'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s.sash, 0, 2); c.restore(); }
   if (s.fur) for (let i = 0; i <= 12; i++) { const a = Math.PI * i / 12; circle(c, HX + Math.cos(a) * 112, top + 8 + Math.sin(a) * 66, 30 + 6 * hash(i), s.fur, 5); }
@@ -281,6 +266,11 @@ function drawFace(c, s, p) {
 // ---------- props held in the hand ----------
 function drawProp(c, prop, hand) {
   const [x, y] = hand;
+  if (prop === 'cash') for (let i = -2; i <= 2; i++) { c.save(); c.translate(x, y); c.rotate(i * 0.32); poly(c, [[-22, -112], [22, -112], [22, -6], [-22, -6]], i % 2 ? '#7cc77a' : '#5fae62', true, 5); circle(c, 0, -62, 12, '#d8f0c8', 3); c.restore(); }
+  if (prop === 'bill') { c.save(); c.translate(x, y - 62); c.rotate(-0.05); poly(c, [[-88, -88], [88, -88], [88, 84], [-88, 84]], '#fffaf0', true, 6); c.fillStyle = '#d8202a'; c.fillRect(-85, -85, 170, 38); for (let i = 0; i < 4; i++) line(c, [[-62, -22 + i * 24], [62 - 30 * (i % 2), -22 + i * 24]], 7, '#b8b0a4'); c.restore(); }
+  if (prop === 'fork') { line(c, [[x, y + 24], [x, y - 60]], 9, '#8a909c'); for (const d of [-14, 0, 14]) line(c, [[x + d, y - 60], [x + d, y - 98]], 6, '#8a909c'); line(c, [[x - 14, y - 60], [x + 14, y - 60]], 7, '#8a909c'); }
+  if (prop === 'burger') { blob(c, [[x - 46, y - 40], [x - 30, y - 84], [x + 30, y - 84], [x + 46, y - 40]], '#d8963c', true, 6); poly(c, [[x - 48, y - 44], [x + 48, y - 44], [x + 48, y - 30], [x - 48, y - 30]], '#6ab04a', true, 4); poly(c, [[x - 46, y - 30], [x + 46, y - 30], [x + 46, y - 14], [x - 46, y - 14]], '#5a2e18', true, 4); poly(c, [[x - 46, y - 14], [x + 46, y - 14], [x + 38, y + 6], [x - 38, y + 6]], '#d8963c', true, 6); }
+  if (prop === 'pencil') { c.save(); c.translate(x, y); c.rotate(0.5); poly(c, [[-8, -92], [8, -92], [8, 10], [0, 30], [-8, 10]], '#f2b41e', true, 5); poly(c, [[-8, -104], [8, -104], [8, -90], [-8, -90]], '#ff8fa8', true, 5); c.restore(); }
   if (prop === 'card') { c.save(); c.translate(HX, y - 20); c.rotate(-0.06); poly(c, [[-112, -80], [112, -80], [112, 70], [-112, 70]], '#f6eedb', true, 6); c.strokeStyle = '#c9a04a'; c.lineWidth = 4; c.strokeRect(-98, -66, 196, 122);
     c.fillStyle = '#8a6a2a'; c.font = 'italic 700 26px Georgia, serif'; c.textAlign = 'center'; c.fillText('You\u2019re', 0, -34); c.fillText('invited', 0, -4); c.restore(); }
   if (prop === 'gift') { c.save(); c.translate(x, y - 34); poly(c, [[-46, -36], [46, -36], [46, 44], [-46, 44]], '#ff7fb0', true, 7); poly(c, [[-10, -36], [10, -36], [10, 44], [-10, 44]], '#ffd21f', true, 4); for (const d of [-1, 1]) blob(c, [[0, -38], [d * 34, -72], [d * 46, -44]], '#ffd21f', true, 6); c.restore(); }
@@ -293,21 +283,6 @@ function drawProp(c, prop, hand) {
   if (prop === 'phone') { c.save(); c.translate(x, y - 36); c.rotate(-0.08); poly(c, [[-36, -62], [36, -62], [36, 62], [-36, 62]], '#23242c', true, 7); circle(c, -18, -42, 8, '#5b6172', 4); circle(c, 2, -42, 8, '#5b6172', 4); c.restore(); }
   if (prop === 'mic') { line(c, [[x, y], [x - 6, y - 70]], 14); circle(c, x - 8, y - 84, 20, '#3a3a40', 6); }
   if (prop === 'glass') { poly(c, [[x - 18, y - 70], [x + 18, y - 70], [x + 10, y - 10], [x - 10, y - 10]], 'rgba(240,220,150,0.85)', true, 5); line(c, [[x, y - 10], [x, y + 20]], 5); }
-}
-
-export const BEAR_COL = { green: '#46c23a', orange: '#ff8a1c', red: '#e8263a', yellow: '#ffd21f', white: '#f4efe4' };
-function bear2d(c, x, y, col, k = 1) {
-  c.save(); c.translate(x, y); c.scale(k, k);
-  for (const [bx, by, r] of [[-16, -40, 9], [16, -40, 9], [0, -26, 20], [0, 8, 24], [-22, -4, 8], [22, -4, 8], [-14, 30, 10], [14, 30, 10]]) circle(c, bx, by, r, col, 4);
-  c.globalAlpha = 0.55; circle(c, -6, -32, 5, '#fff', 0); circle(c, -8, 0, 6, '#fff', 0); c.restore();
-}
-export function drawBag(c, x, y, k = 1, back = false) {
-  c.save(); c.translate(x, y); c.scale(k, k);
-  poly(c, [[-92, -110], [92, -110], [100, 116], [-100, 116]], back ? '#f6f0e2' : '#d6262e', true, 7);
-  for (let i = 0; i < 9; i++) line(c, [[-90 + i * 22.5, -110], [-90 + i * 22.5, -96]], 3, back ? '#bbb' : '#8a1018');
-  if (!back) { c.fillStyle = '#ffd21f'; c.font = '900 34px Montserrat'; c.textAlign = 'center'; c.fillText('GUMMY', 0, -50); c.fillText('BEARS', 0, -16); bear2d(c, -40, 58, '#46c23a', 0.9); bear2d(c, 0, 62, '#ff8a1c', 0.9); bear2d(c, 40, 58, '#ffd21f', 0.9); }
-  else { for (let i = 0; i < 5; i++) { line(c, [[-60, -60 + i * 36], [70, -60 + i * 36]], 8, i === 3 ? '#46c23a' : '#c9c2b2'); circle(c, -76, -60 + i * 36, 9, Object.values(BEAR_COL)[i], 3); } }
-  c.restore();
 }
 
 // ---------- the whole character ----------
@@ -333,14 +308,11 @@ export function drawChar(c, s, p) {
   overlays(c, s, seed);
   line(c, L, 9); line(c, R, 9);
   if (p.prop === 'gift') drawProp(c, 'gift', [HX, (L[2][1] + R[2][1]) / 2 + 26]);
-  if (p.prop === 'card') drawProp(c, 'card', [HX, (L[2][1] + R[2][1]) / 2]);
+  if (p.prop === 'card' || p.prop === 'bill') drawProp(c, p.prop, [HX, (L[2][1] + R[2][1]) / 2]);
   circle(c, L[2][0], L[2][1], 17, '#f8f5ef', 6); circle(c, R[2][0], R[2][1], 17, '#f8f5ef', 6);
-  if (['mic', 'glass', 'mug', 'juice', 'cane', 'bouquet', 'spatula', 'watch'].includes(p.prop)) drawProp(c, p.prop, R[2]);
+  if (['mic', 'glass', 'mug', 'juice', 'cane', 'bouquet', 'spatula', 'watch', 'cash', 'fork', 'burger', 'pencil'].includes(p.prop)) drawProp(c, p.prop, R[2]);
   if (p.prop === 'phone') { drawProp(c, 'phone', [HX, (L[2][1] + R[2][1]) / 2]); }
   if (p.arms === 'guns') { line(c, [L[2], [L[2][0] - 34, L[2][1] - 4]], 12); line(c, [L[2], [L[2][0] - 2, L[2][1] - 30]], 11); line(c, [R[2], [R[2][0] + 34, R[2][1] - 4]], 12); line(c, [R[2], [R[2][0] + 2, R[2][1] - 30]], 11); }
-  if (p.bearR) bear2d(c, R[2][0], R[2][1] - 30, BEAR_COL[p.bearR], 0.95);
-  if (p.bearL) bear2d(c, L[2][0], L[2][1] - 30, BEAR_COL[p.bearL], 0.95);
-  if (p.prop === 'bag' || p.prop === 'bagBack') drawBag(c, HX, (L[2][1] + R[2][1]) / 2 - 20, 0.9, p.prop === 'bagBack');
   // head
   const g = c.createRadialGradient(HX - 46, HY - 56, 20, HX, HY, HR); g.addColorStop(0, '#ffffff'); g.addColorStop(0.7, '#f4f0e8'); g.addColorStop(1, '#ddd6ca');
   circle(c, HX, HY, HR, g, 9);
