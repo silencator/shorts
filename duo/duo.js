@@ -3,6 +3,10 @@
 const INK = '#17110f', X = 256, Y = 178, LW = 9, SH = 340;
 export const DUO = {
   him: { duo: 'him', skin: '#e3a36c', skinD: '#c9824c', hair: '#13a79f', hairL: '#4fd6c8', hairD: '#0b6f74', col: '#f27a1a', colD: '#c9560c', pants: '#27365e', shoe: '#fff4e2', k: 1.205 },
+  himA: { duo: 'him', style: 'curls', skin: '#d99a66', skinD: '#b97845', hair: '#4a2a1c', hairL: '#8a5634', hairD: '#2c1710', col: '#1f9d6b', colD: '#13734c', pants: '#2b3350', shoe: '#fff4e2', k: 1.205 },
+  himB: { duo: 'him', style: 'mop', skin: '#eab38a', skinD: '#cf8f63', hair: '#e8a72e', hairL: '#ffd36b', hairD: '#b87716', col: '#2f6fe0', colD: '#1f4fae', pants: '#3a3f4a', shoe: '#fff4e2', k: 1.205 },
+  himC: { duo: 'him', style: 'pomp', skin: '#d99a66', skinD: '#b97845', hair: '#23233a', hairL: '#5a63a8', hairD: '#141424', col: '#d8322f', colD: '#a31f22', pants: '#262b3d', shoe: '#fff4e2', k: 1.205 },
+  himD: { duo: 'him', style: 'beanie', beard: true, skin: '#e8ad80', skinD: '#c98a5a', hair: '#8f3d1b', hairL: '#c4622d', hairD: '#5f240d', cap: '#e4572e', capD: '#b03c18', col: '#2c8c93', colD: '#1c666c', pants: '#3b3a4a', shoe: '#fff4e2', k: 1.205 },
   her: { duo: 'her', skin: '#b06f3f', skinD: '#8e5229', hair: '#d9207c', hairL: '#ff6fb1', hairD: '#961458', col: '#7a45cf', colD: '#56299e', shoe: '#ffc91f', frame: '#ffc91f', k: 1.205 },
 };
 // ---------- helpers ----------
@@ -69,16 +73,45 @@ function eyes(c, s, e, p, ex, ey, rx, ry) {
   for (const d of [-1, 1]) { const x = X + d * ex; ell(c, x, ey, rx * wide, ry * wide, '#fff', 7); circ(c, x + gx - (wide > 1 ? 0 : d * 3), ey + gy, wide > 1 ? 7 : 12, INK, 0); if (wide === 1) circ(c, x + gx - d * 3 + 4, ey + gy - 5, 4, '#fff', 0);
     if (e.lid) { const p2 = new Path2D(); p2.ellipse(x, ey, rx, ry, 0, 0, 7); c.save(); c.clip(p2); const yl = ey - ry + 2 * ry * e.lid, k = e.mad ? 11 * d : 0; P(c, `M ${x - rx - 6} ${ey - ry - 8} L ${x + rx + 6} ${ey - ry - 8} L ${x + rx + 6} ${yl - k} L ${x - rx - 6} ${yl + k} Z`, s.skinD, 7); c.restore(); fs(c, p2, null, 7); } }
 }
+// ---------- his hair, one function per style ----------
+const cloud = (c, L, col, lw = 9) => { for (const [x, y, r] of L) circ(c, X + x, Y + y, r, INK, 2 * lw); for (const [x, y, r] of L) circ(c, X + x, Y + y, r, col, 0); };
+const HAIR = {
+  tall(c, s) {
+  // tall hair, leaning to one side
+  const q = `M ${X - 134} ${Y - 26} L ${X - 138} ${Y - 92} Q ${X - 152} ${Y - 178} ${X - 92} ${Y - 236} Q ${X - 84} ${Y - 206} ${X - 66} ${Y - 196} Q ${X - 44} ${Y - 270} ${X + 38} ${Y - 306} Q ${X + 34} ${Y - 272} ${X + 48} ${Y - 256} Q ${X + 104} ${Y - 306} ${X + 190} ${Y - 292} Q ${X + 160} ${Y - 262} ${X + 164} ${Y - 236} Q ${X + 196} ${Y - 232} ${X + 214} ${Y - 212} Q ${X + 166} ${Y - 190} ${X + 150} ${Y - 142} Q ${X + 142} ${Y - 104} ${X + 134} ${Y - 26} L ${X + 114} ${Y - 30} Q ${X + 116} ${Y - 74} ${X + 96} ${Y - 88} Q ${X + 20} ${Y - 66} ${X - 60} ${Y - 90} Q ${X - 108} ${Y - 92} ${X - 114} ${Y - 30} Z`;
+  P(c, q, s.hair); clip(c, q, () => { alpha(c, 0.75, () => P(c, `M ${X + 230} ${Y - 230} Q ${X + 120} ${Y - 190} ${X + 84} ${Y - 60} L ${X + 170} ${Y} Z`, s.hairD, 0)); for (const [a, b, w] of [[-104, -52, 12], [-46, 22, 15], [18, 116, 12]]) P(c, `M ${X + a} ${Y - 122} Q ${X + a + 6} ${Y - 196} ${X + b} ${Y - 236}`, null, w, s.hairL); });
+  P(c, q, null, LW);
+  },
+  curls(c, s) {      // a big soft cloud of curls
+    const L = [[-128, -58, 34], [-140, -112, 42], [-108, -172, 48], [-46, -212, 52], [24, -222, 54], [90, -190, 50], [136, -130, 44], [130, -66, 34], [-60, -130, 60], [10, -140, 66], [76, -124, 56], [-84, -96, 32], [-34, -88, 32], [18, -92, 33], [68, -86, 31], [104, -92, 28]];
+    cloud(c, L, s.hair); alpha(c, 0.5, () => { for (const [x, y, r] of [[136, -124, 34], [96, -172, 36], [124, -72, 24]]) circ(c, X + x + 6, Y + y + 6, r, s.hairD, 0); });
+    for (const [x, y, r, a] of [[-112, -166, 25, 2.6], [-46, -206, 28, 3.1], [30, -214, 28, 3.3], [88, -180, 25, 3.8], [-70, -136, 25, 2.8], [6, -146, 28, 3.3], [68, -124, 24, 3.6], [-128, -104, 20, 2.6]]) { const g = new Path2D(); g.arc(X + x, Y + y, r, a, a + 2.5); fs(c, g, null, 10, s.hairL); const q = new Path2D(); q.arc(X + x + 4, Y + y + 7, r * 0.52, a + 0.4, a + 3.6); fs(c, q, null, 6); }
+  },
+  mop(c, s) {        // messy, falls over the forehead in chunky locks
+    const q = `M ${X - 134} ${Y + 26} Q ${X - 158} ${Y - 20} ${X - 156} ${Y - 72} Q ${X - 184} ${Y - 78} ${X - 192} ${Y - 98} Q ${X - 164} ${Y - 104} ${X - 154} ${Y - 124} Q ${X - 146} ${Y - 172} ${X - 100} ${Y - 188} Q ${X - 112} ${Y - 212} ${X - 100} ${Y - 232} Q ${X - 74} ${Y - 210} ${X - 44} ${Y - 212} Q ${X - 14} ${Y - 218} ${X + 6} ${Y - 246} Q ${X + 16} ${Y - 220} ${X + 40} ${Y - 212} Q ${X + 104} ${Y - 206} ${X + 132} ${Y - 164} Q ${X + 158} ${Y - 172} ${X + 178} ${Y - 156} Q ${X + 154} ${Y - 136} ${X + 156} ${Y - 98} Q ${X + 160} ${Y - 30} ${X + 134} ${Y + 26} L ${X + 118} ${Y - 28} Q ${X + 112} ${Y - 62} ${X + 92} ${Y - 80} L ${X + 84} ${Y - 52} Q ${X + 58} ${Y - 74} ${X + 40} ${Y - 92} L ${X + 24} ${Y - 58} Q ${X - 6} ${Y - 76} ${X - 22} ${Y - 98} Q ${X - 32} ${Y - 74} ${X - 58} ${Y - 56} L ${X - 62} ${Y - 86} Q ${X - 88} ${Y - 70} ${X - 104} ${Y - 40} Q ${X - 112} ${Y - 10} ${X - 134} ${Y + 26} Z`;
+    P(c, q, s.hair); clip(c, q, () => { alpha(c, 0.7, () => P(c, `M ${X + 60} ${Y - 214} Q ${X + 126} ${Y - 150} ${X + 104} ${Y - 60} L ${X + 170} ${Y + 40} L ${X + 190} ${Y - 200} Z`, s.hairD, 0)); for (const [a, b, d, w] of [[-126, -70, -178, 12], [-70, -20, -196, 14], [-10, 24, -200, 12]]) P(c, `M ${X + a} ${Y - 92} Q ${X + a} ${Y - 154} ${X + b} ${Y + d}`, null, w, s.hairL); P(c, `M ${X - 22} ${Y - 98} Q ${X - 26} ${Y - 146} ${X + 12} ${Y - 176}`, null, 7); P(c, `M ${X + 40} ${Y - 92} Q ${X + 38} ${Y - 130} ${X + 70} ${Y - 154}`, null, 7); }); P(c, q, null, LW);
+  },
+  pomp(c, s) {       // faded sides and one big rolled quiff
+    for (const d of [-1, 1]) P(c, `M ${X + d * 133} ${Y - 14} L ${X + d * 134} ${Y - 90} Q ${X + d * 130} ${Y - 132} ${X + d * 90} ${Y - 134} L ${X + d * 102} ${Y - 84} Q ${X + d * 116} ${Y - 60} ${X + d * 114} ${Y - 16} Z`, s.hairD, 8);
+    const q = `M ${X - 112} ${Y - 92} Q ${X - 184} ${Y - 128} ${X - 158} ${Y - 196} Q ${X - 122} ${Y - 268} ${X - 10} ${Y - 262} Q ${X + 112} ${Y - 254} ${X + 146} ${Y - 172} Q ${X + 158} ${Y - 128} ${X + 122} ${Y - 88} Q ${X + 60} ${Y - 112} ${X - 4} ${Y - 98} Q ${X - 60} ${Y - 84} ${X - 112} ${Y - 92} Z`;
+    P(c, q, s.hair); clip(c, q, () => { alpha(c, 0.8, () => P(c, `M ${X + 60} ${Y - 270} Q ${X + 112} ${Y - 170} ${X + 40} ${Y - 90} L ${X + 170} ${Y - 80} L ${X + 170} ${Y - 270} Z`, s.hairD, 0)); P(c, `M ${X - 130} ${Y - 164} Q ${X - 104} ${Y - 232} ${X - 6} ${Y - 232}`, null, 16, s.hairL); P(c, `M ${X - 84} ${Y - 138} Q ${X - 50} ${Y - 192} ${X + 42} ${Y - 190}`, null, 10, s.hairL); });
+    P(c, `M ${X - 112} ${Y - 92} Q ${X - 58} ${Y - 112} ${X - 72} ${Y - 146} Q ${X - 88} ${Y - 172} ${X - 114} ${Y - 150}`, null, 8); P(c, q, null, LW);
+  },
+  beanie(c, s) {     // a beanie that never comes off, hair peeking out
+    const f = `M ${X - 136} ${Y + 6} L ${X - 134} ${Y - 90} L ${X + 134} ${Y - 90} L ${X + 136} ${Y + 6} L ${X + 116} ${Y - 28} L ${X + 104} ${Y - 62} L ${X + 74} ${Y - 78} L ${X - 8} ${Y - 78} L ${X - 34} ${Y - 54} L ${X - 48} ${Y - 78} L ${X - 78} ${Y - 50} L ${X - 92} ${Y - 74} L ${X - 114} ${Y - 26} Z`; P(c, f, s.hair, 8);
+    const q = `M ${X - 134} ${Y - 118} Q ${X - 146} ${Y - 232} ${X - 34} ${Y - 252} Q ${X + 40} ${Y - 272} ${X + 104} ${Y - 252} Q ${X + 166} ${Y - 226} ${X + 134} ${Y - 118} Z`; P(c, q, s.cap); clip(c, q, () => { for (const v of [-86, -30, 28, 84]) P(c, `M ${X + v} ${Y - 110} Q ${X + v * 0.9} ${Y - 200} ${X + v * 0.5 + 34} ${Y - 262}`, null, 6, s.capD); alpha(c, 0.55, () => P(c, `M ${X + 90} ${Y - 270} Q ${X + 104} ${Y - 180} ${X + 84} ${Y - 100} L ${X + 170} ${Y - 100} L ${X + 170} ${Y - 270} Z`, s.capD, 0)); }); P(c, q, null, LW);
+    const b = `M ${X - 134} ${Y - 134} Q ${X} ${Y - 152} ${X + 134} ${Y - 134} Q ${X + 152} ${Y - 130} ${X + 150} ${Y - 104} Q ${X + 148} ${Y - 80} ${X + 130} ${Y - 80} Q ${X} ${Y - 98} ${X - 130} ${Y - 80} Q ${X - 148} ${Y - 80} ${X - 150} ${Y - 104} Q ${X - 152} ${Y - 130} ${X - 134} ${Y - 134} Z`; P(c, b, s.cap); for (let i = -5; i <= 5; i++) P(c, `M ${X + i * 24} ${Y - 134 + i * i * 0.3} v 30`, null, 6, s.capD); P(c, b, null, LW);
+  },
+};
+function beard(c, s, h) { clip(c, h, () => P(c, `M ${X - 140} ${Y + 8} L ${X - 112} ${Y + 14} Q ${X - 108} ${Y + 62} ${X - 66} ${Y + 66} Q ${X} ${Y + 52} ${X + 66} ${Y + 66} Q ${X + 108} ${Y + 62} ${X + 112} ${Y + 14} L ${X + 140} ${Y + 8} L ${X + 140} ${Y + 150} L ${X - 140} ${Y + 150} Z`, s.hair, 7)); P(c, h, null); }
 // ---------- heads ----------
 function him(c, s, p, e) {
   // short sides behind the head, ears, then the soft square head
   for (const d of [-1, 1]) { ell(c, X + d * 130, Y + 22, 24, 31, s.skin, 8); P(c, `M ${X + d * 126} ${Y + 10} Q ${X + d * 142} ${Y + 18} ${X + d * 130} ${Y + 34}`, null, 5, s.skinD); }
   const h = `M ${X - 72} ${Y - 122} L ${X + 72} ${Y - 122} Q ${X + 126} ${Y - 122} ${X + 126} ${Y - 64} L ${X + 130} ${Y + 74} Q ${X + 130} ${Y + 138} ${X + 66} ${Y + 138} L ${X - 66} ${Y + 138} Q ${X - 130} ${Y + 138} ${X - 130} ${Y + 74} L ${X - 126} ${Y - 64} Q ${X - 126} ${Y - 122} ${X - 72} ${Y - 122} Z`;
   P(c, h, s.skin); clip(c, h, () => alpha(c, 0.45, () => P(c, `M ${X + 140} ${Y - 130} L ${X + 104} ${Y - 130} Q ${X + 112} ${Y + 98} ${X + 30} ${Y + 122} Q ${X - 60} ${Y + 132} ${X - 140} ${Y + 104} L ${X - 140} ${Y + 150} L ${X + 140} ${Y + 150} Z`, s.skinD, 0)));
-  // tall hair, leaning to one side
-  const q = `M ${X - 134} ${Y - 26} L ${X - 138} ${Y - 92} Q ${X - 152} ${Y - 178} ${X - 92} ${Y - 236} Q ${X - 84} ${Y - 206} ${X - 66} ${Y - 196} Q ${X - 44} ${Y - 270} ${X + 38} ${Y - 306} Q ${X + 34} ${Y - 272} ${X + 48} ${Y - 256} Q ${X + 104} ${Y - 306} ${X + 190} ${Y - 292} Q ${X + 160} ${Y - 262} ${X + 164} ${Y - 236} Q ${X + 196} ${Y - 232} ${X + 214} ${Y - 212} Q ${X + 166} ${Y - 190} ${X + 150} ${Y - 142} Q ${X + 142} ${Y - 104} ${X + 134} ${Y - 26} L ${X + 114} ${Y - 30} Q ${X + 116} ${Y - 74} ${X + 96} ${Y - 88} Q ${X + 20} ${Y - 66} ${X - 60} ${Y - 90} Q ${X - 108} ${Y - 92} ${X - 114} ${Y - 30} Z`;
-  P(c, q, s.hair); clip(c, q, () => { alpha(c, 0.75, () => P(c, `M ${X + 230} ${Y - 230} Q ${X + 120} ${Y - 190} ${X + 84} ${Y - 60} L ${X + 170} ${Y} Z`, s.hairD, 0)); for (const [a, b, w] of [[-104, -52, 12], [-46, 22, 15], [18, 116, 12]]) P(c, `M ${X + a} ${Y - 122} Q ${X + a + 6} ${Y - 196} ${X + b} ${Y - 236}`, null, w, s.hairL); });
-  P(c, q, null, LW);
+  if (s.beard) beard(c, s, h);
+  (HAIR[s.style] || HAIR.tall)(c, s);
   const ey = Y + 6; eyes(c, s, e, p, 45, ey, 34, 37);
   // THE eyebrow: one thick bar over both eyes, it jumps with what he feels
   const [l, r, m] = e.brow || [0, 0, 0], by = ey - 54;

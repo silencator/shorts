@@ -1,0 +1,6 @@
+<body style="margin:0"><canvas id=c width=2080 height=1500></canvas><script type=module>
+import {DUO,drawDuo} from './duo.js';await document.fonts.ready;const g=c.getContext('2d');g.fillStyle='#d9e0dd';g.fillRect(0,0,2080,1500);
+const o=document.createElement('canvas');o.width=512;o.height=1024;const x=o.getContext('2d');
+['himA','himB','himC','himD'].forEach((id,i)=>{drawDuo(x,DUO[id],{expr:'smug',arms:'idea',gaze:.3});g.drawImage(o,i*520,60);
+['happy','shock'].forEach((e,k)=>{drawDuo(x,DUO[id],{expr:e,arms:'down'});g.drawImage(o,60,60,400,430,i*520+10+k*252,1110,250,269)});
+g.fillStyle='#17110f';g.font='900 84px sans-serif';g.textAlign='center';g.fillText('ABCD'[i],i*520+256,1470)});window.ok=1</script>
