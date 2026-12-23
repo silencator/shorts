@@ -1,0 +1,10 @@
+node_modules/
+out/
+stills/
+previews/
+logs/
+cuts/
+preview/
+audio/sfx/
+audio/*.wav
+tst/
