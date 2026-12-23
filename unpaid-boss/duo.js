@@ -11,11 +11,14 @@ export const DUO = {
   himKnit: { ...HIM, fit: 'knit', col: '#e06a3a', colD: '#b34a20' },
   himShirt: { ...HIM, fit: 'plaid', col: '#c23b33', colD: '#8c2420' },
   himSuit: { ...HIM, fit: 'suit', col: '#2f4378', colD: '#1f2d55', pants: '#2f4378', tie: '#e8b030', shoe: '#2a1d18' },
+  himWork: { ...HIM, fit: 'hoodie', vest: '#ff8420' },                                                       // at work: high-visibility vest
+  himSpy: { ...HIM, fit: 'trench', col: '#c49a5c', colD: '#94703a', pants: '#3a3f4a', shoe: '#2a1d18', badge: ['MR.', 'NOBODY'] },   // the silly disguise (pose: stache, fedora, mono)
   himWed: { ...HIM, fit: 'suit', col: '#2a2d3a', colD: '#191b25', pants: '#2a2d3a', tie: '#191b25', bow: true, flower: true, shoe: '#191414' },
   himPj: { ...HIM, fit: 'pj', col: '#8fc3e8', colD: '#6a9fca', pants: '#8fc3e8', shoe: '#e8604a' },
   her: { ...HER, fit: 'dress' },
   herKnit: { ...HER, fit: 'knit' },
   herHood: { ...HER, fit: 'hoodie', col: '#2a9d8f', colD: '#1b736a' },
+  herWork: { ...HER, fit: 'hoodie', col: '#7a45cf', colD: '#56299e', vest: '#ff8420' },
   herFloral: { ...HER, fit: 'dress', floral: true, col: '#3f8fd6', colD: '#2a6bab' },
   herGown: { ...HER, fit: 'dress', sparkle: true, col: '#1f7a63', colD: '#125443' },
   herSuit: { ...HER, fit: 'suit', col: '#4b2f8a', colD: '#331d63', pants: '#4b2f8a', tie: null },
@@ -62,18 +65,24 @@ function trousers(c, s, p, H) {
     P(c, `M ${q(20)} ${922 + l} L ${q(85)} ${922 + l}`, null, 6); P(c, `M ${q(14)} ${984 + l} L ${q(14)} ${948 + l} Q ${q(40)} ${930 + l} ${q(76)} ${942 + l} Q ${q(122)} ${954 + l} ${q(122)} ${984 + l} Z`, s.shoe, 8); if (s.fit !== 'suit') P(c, `M ${q(14)} ${976 + l} L ${q(120)} ${976 + l}`, null, 10, s.hair); P(c, `M ${q(14)} ${985 + l} L ${q(122)} ${985 + l}`, null, 7); }
 }
 function topBody(c, s, p) {      // hoodie, knit, plaid shirt, pyjamas, suit: one cut, different details
-  const T = SH - 4, H = s.fit === 'suit' ? 668 : 640, f = s.fit; trousers(c, s, p, H);
+  const T = SH - 4, H = s.fit === 'suit' ? 668 : s.fit === 'trench' ? 806 : 640, f = s.fit; trousers(c, s, p, H);
   const b = `M ${X - 58} ${T} Q ${X - 108} ${T + 8} ${X - 108} ${T + 62} L ${X - 104} ${H} Q ${X} ${H + 14} ${X + 104} ${H} L ${X + 108} ${T + 62} Q ${X + 108} ${T + 8} ${X + 58} ${T} Z`;
   P(c, b, s.col); clip(c, b, () => {
     if (f === 'plaid') { for (const v of [-78, -30, 30, 78]) alpha(c, 0.45, () => P(c, `M ${X + v} ${T} V ${H + 20}`, null, 15, s.colD)); for (let y = T + 50; y < H; y += 56) alpha(c, 0.45, () => P(c, `M ${X - 120} ${y} H ${X + 120}`, null, 15, s.colD)); }
     if (f === 'pj') for (let i = 0; i < 18; i++) circ(c, X - 88 + (i % 4) * 58 + (Math.floor(i / 4) % 2) * 28, T + 50 + Math.floor(i / 4) * 54, 7, '#fff', 0);
     if (f === 'knit') for (const y of [T + 118, T + 160]) { let z = `M ${X - 120} ${y}`; for (let i = 0; i < 12; i++) z += ` l 10 ${i % 2 ? 18 : -18} l 10 0`; P(c, z, null, 11, y > T + 130 ? s.colD : '#fff0dc'); }
-    alpha(c, 0.55, () => P(c, `M ${X + 62} ${T - 10} Q ${X + 44} 500 ${X + 78} ${H + 20} L ${X + 130} ${H + 20} L ${X + 130} ${T} Z`, s.colD, 0)); if (f !== 'suit') P(c, `M ${X - 120} ${H - 26} Q ${X} ${H - 12} ${X + 120} ${H - 26}`, null, 6); });
+    alpha(c, 0.55, () => P(c, `M ${X + 62} ${T - 10} Q ${X + 44} 500 ${X + 78} ${H + 20} L ${X + 130} ${H + 20} L ${X + 130} ${T} Z`, s.colD, 0)); if (f !== 'suit' && f !== 'trench') P(c, `M ${X - 120} ${H - 26} Q ${X} ${H - 12} ${X + 120} ${H - 26}`, null, 6); });
   if (f === 'hoodie') { P(c, `M ${X - 62} 560 L ${X - 44} 510 L ${X + 44} 510 L ${X + 62} 560 L ${X + 62} 606 L ${X - 62} 606 Z`, s.colD, 6);
     P(c, `M ${X - 84} ${T + 22} Q ${X} ${T - 40} ${X + 84} ${T + 22} Q ${X + 44} ${T + 66} ${X} ${T + 72} Q ${X - 44} ${T + 66} ${X - 84} ${T + 22} Z`, s.colD, 8);
     for (const d of [-1, 1]) { P(c, `M ${X + d * 24} ${T + 66} L ${X + d * 28} ${T + 126}`, null, 13); P(c, `M ${X + d * 24} ${T + 66} L ${X + d * 28} ${T + 126}`, null, 6, '#fff4e2'); } }
   if (f === 'knit') P(c, `M ${X - 50} ${T - 6} Q ${X} ${T + 16} ${X + 50} ${T - 6} L ${X + 46} ${T + 26} Q ${X} ${T + 50} ${X - 46} ${T + 26} Z`, s.colD, 8);
   if (f === 'plaid' || f === 'pj') { P(c, `M ${X} ${T + 40} V ${H + 4}`, null, 6); for (let i = 0; i < 4; i++) circ(c, X + 11, T + 84 + i * 56, 6, '#fff', 4); P(c, `M ${X - 34} ${T} L ${X} ${T + 46} L ${X + 34} ${T} Z`, s.skin, 7); for (const d of [-1, 1]) P(c, `M ${X + d * 34} ${T - 8} L ${X + d * 62} ${T + 6} L ${X + d * 44} ${T + 52} L ${X} ${T + 44} Z`, f === 'pj' ? '#fff' : s.col, 7); }
+  if (s.vest) { for (const d of [-1, 1]) { const v = `M ${X + d * 44} ${T + 4} L ${X + d * 74} ${T} Q ${X + d * 106} ${T + 14} ${X + d * 107} ${T + 66} L ${X + d * 103} ${H - 2} L ${X + d * 22} ${H + 4} L ${X + d * 30} ${T + 150} Z`; P(c, v, s.vest, 8); for (const y of [T + 130, T + 214]) P(c, `M ${X + d * 28} ${y} L ${X + d * 104} ${y} L ${X + d * 104} ${y + 30} L ${X + d * 26} ${y + 30} Z`, '#fff36a', 5); } }
+  if (f === 'trench') {      // long coat, collar up, belt, two rows of buttons, a name badge
+    P(c, `M ${X} ${T + 120} V ${H + 6}`, null, 7); for (let i = 0; i < 4; i++) for (const d of [-1, 1]) if (i !== 1) circ(c, X + d * 34, T + 150 + i * 74, 9, '#5a3a1e', 5);
+    P(c, `M ${X - 106} 588 Q ${X} 602 ${X + 106} 588 L ${X + 106} 622 Q ${X} 636 ${X - 106} 622 Z`, s.colD, 7); P(c, `M ${X - 22} 584 H ${X + 22} V 634 H ${X - 22} Z`, '#ffd24a', 7);
+    for (const d of [-1, 1]) { P(c, `M ${X + d * 30} ${T + 6} L ${X + d * 96} ${T + 18} L ${X + d * 78} ${T + 120} L ${X} ${T + 136} Z`, s.colD, 7); P(c, `M ${X + d * 14} ${T + 40} L ${X + d * 40} ${T - 34} L ${X + d * 112} ${T - 40} L ${X + d * 96} ${T + 34} Z`, s.col, 8); }
+    if (s.badge) { c.save(); c.translate(X + 60, T + 176); c.rotate(-0.06); P(c, 'M -52 -40 H 52 V 40 H -52 Z', '#fff', 6); P(c, 'M -52 -40 H 52 V -14 H -52 Z', '#d8302a', 5); c.fillStyle = '#fff'; c.font = '900 19px Montserrat'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('HELLO!', 0, -26); c.fillStyle = INK; c.font = '900 24px Montserrat'; c.fillText(s.badge[0], 0, 0); c.font = '900 21px Montserrat'; c.fillText(s.badge[1], 0, 24); c.restore(); } }
   if (f === 'suit') { P(c, `M ${X - 46} ${T} L ${X + 46} ${T} L ${X} ${T + 176} Z`, '#fdfaf4', 7); P(c, `M ${X} ${T + 176} V ${H + 6}`, null, 7); circ(c, X + 15, T + 224, 7, INK, 0);
     if (s.bow) { for (const d of [-1, 1]) P(c, `M ${X} ${T + 26} L ${X + d * 36} ${T + 6} L ${X + d * 36} ${T + 46} Z`, s.tie, 6); circ(c, X, T + 26, 9, s.tie, 5); }
     else if (s.tie) P(c, `M ${X - 14} ${T + 6} L ${X + 14} ${T + 6} L ${X + 8} ${T + 32} L ${X + 19} ${T + 132} L ${X} ${T + 158} L ${X - 19} ${T + 132} L ${X - 8} ${T + 32} Z`, s.tie, 6);
@@ -178,13 +187,16 @@ function her(c, s, p, e) {
 function extras(c, s, p) {   // things worn on the head for a joke: sunglasses, party hat, sweat
   if (p.shades > 0) { const k = p.shades, y = Y + 4 + (p.shadesY || 0) - 90 * Math.max(0, 1 - k); c.save(); c.translate(X + (p.shadesX || 0), y); c.rotate(p.shadesR || 0); c.scale(k, k);
     for (const d of [-1, 1]) { P(c, `M ${d * 8} -34 L ${d * 104} -38 L ${d * 98} 14 Q ${d * 60} 50 ${d * 20} 26 Z`, '#17171d', 6); P(c, `M ${d * 46} -20 L ${d * 30} 8`, null, 8, 'rgba(255,255,255,0.75)'); P(c, `M ${d * 100} -30 L ${d * 130} -20`, null, 10); } P(c, 'M -14 -26 H 14', null, 11); c.restore(); }
+  if (p.stache > 0) { c.save(); c.translate(X + (p.stX || 0), Y + 76 + (p.stY || 0)); c.rotate(p.stR || 0); c.scale(p.stache, p.stache); const q = (d) => `M 0 -10 Q ${d * 30} -30 ${d * 66} -8 Q ${d * 98} 12 ${d * 122} -8 Q ${d * 134} -22 ${d * 120} -34 Q ${d * 150} -36 ${d * 146} -4 Q ${d * 136} 34 ${d * 84} 30 Q ${d * 30} 28 0 8 Z`; for (const d of [-1, 1]) P(c, q(d), '#3a2016', 8); for (const d of [-1, 1]) P(c, `M ${d * 22} -8 Q ${d * 56} -2 ${d * 84} 14`, null, 6, '#7a4a30'); c.restore(); }      // the fake moustache
+  if (p.mono > 0) { c.save(); c.translate(X + 45, Y + 6); c.scale(p.mono, p.mono); circ(c, 0, 0, 47, 'rgba(210,235,255,0.22)', 17); circ(c, 0, 0, 47, null, 8, '#ffd24a'); P(c, 'M 44 20 Q 84 90 66 190', null, 9); P(c, 'M 44 20 Q 84 90 66 190', null, 4, '#ffd24a'); c.restore(); }
+  if (p.fedora > 0) { c.save(); c.translate(X + 4, Y - 168 + (p.feY || 0)); c.rotate(p.feR ?? -0.08); c.scale(p.fedora, p.fedora); P(c, 'M -98 4 Q -92 -84 -58 -88 Q -20 -66 0 -72 Q 30 -92 62 -86 Q 94 -74 98 4 Z', '#6b4327', 9); P(c, 'M -99 4 Q -98 -22 -94 -32 Q 0 -12 94 -32 Q 98 -20 99 4 Z', '#c8302a', 7); P(c, 'M -158 6 Q -100 -14 0 -8 Q 100 -14 158 6 Q 90 38 0 34 Q -90 38 -158 6 Z', '#7d5030', 9); c.restore(); }
   if (p.hat) { c.save(); c.translate(X + 30, Y - (s.duo === 'him' ? 196 : 276)); c.rotate(0.16); P(c, 'M -62 20 Q 0 38 62 20 L 6 -112 Z', '#3fb0c8', 8); for (let i = 0; i < 5; i++) circ(c, -30 + i * 15, 4 - 26 * (i % 2), 8, '#ffd21f', 0); circ(c, 6, -114, 15, '#ff7fb0', 6); c.restore(); }
   if (p.sweat || p.expr === 'awkward') P(c, `M ${X - 158} ${Y - 60} Q ${X - 178} ${Y - 26} ${X - 158} ${Y - 18} Q ${X - 138} ${Y - 26} ${X - 158} ${Y - 60} Z`, '#8fd0ff', 6);
 }
 export function drawDuo(c, s, p = {}) {
-  c.clearRect(0, 0, 512, 1024); const e = E[p.expr || 'neutral'] || E.neutral, bob = p.bob ? Math.sin((p.t || 0) * 6) * 5 : 0, a = angles(p), K = 0.78, front = ['cheeks', 'ears', 'eat', 'cover', 'zip'].includes(p.arms), hL = joints(-1, a[0])[2], hR = joints(1, a[1])[2], mid = [X, (hL[1] + hR[1]) / 2];
+  c.clearRect(0, 0, 512, 1024); const e = E[p.expr || 'neutral'] || E.neutral, bob = p.bob ? Math.sin((p.t || 0) * 6) * 5 : 0, a = angles(p), K = 0.78, front = p.prop === 'news' || ['cheeks', 'ears', 'eat', 'cover', 'zip'].includes(p.arms), MID = ['card', 'bill', 'phone', 'gift', 'sack', 'env', 'file', 'news'], hL = joints(-1, a[0])[2], hR = joints(1, a[1])[2], mid = [X, (hL[1] + hR[1]) / 2];
   c.save(); c.translate(256 * (1 - K), 975 - 988 * K + bob); c.scale(K, K);
-  const arms = () => { if (['card', 'bill', 'phone', 'gift'].includes(p.prop)) drawProp(c, p.prop, p.prop === 'gift' ? [X, mid[1] + 26] : mid); arm(c, s, -1, a[0], p.arms === 'guns'); arm(c, s, 1, a[1], ['idea', 'point', 'guns'].includes(p.arms)); if (p.prop && !['card', 'bill', 'phone', 'gift'].includes(p.prop)) drawProp(c, p.prop, hR); };
+  const arms = () => { if (MID.includes(p.prop)) drawProp(c, p.prop, p.prop === 'gift' ? [X, mid[1] + 26] : mid); arm(c, s, -1, a[0], p.arms === 'guns'); arm(c, s, 1, a[1], ['idea', 'point', 'guns'].includes(p.arms)); if (p.prop && !MID.includes(p.prop)) drawProp(c, p.prop, hR); };
   if (s.fit === 'bride') alpha(c, 0.8, () => P(c, `M ${X - 70} ${Y - 130} Q ${X - 210} 300 ${X - 190} 800 Q ${X} 850 ${X + 190} 800 Q ${X + 210} 300 ${X + 70} ${Y - 130} Z`, '#dfe9f2', 7));
   P(c, `M ${X} ${Y + 120} L ${X} ${SH + 20}`, null, 62); P(c, `M ${X} ${Y + 120} L ${X} ${SH + 20}`, null, 45, s.skinD);
   if (s.fit === 'dress' || s.fit === 'bride') dressBody(c, s, p); else { c.save(); if (s.duo === 'her') { c.translate(X, 0); c.scale(0.86, 1); c.translate(-X, 0); } topBody(c, s, p); c.restore(); }
