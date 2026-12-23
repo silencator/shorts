@@ -20,7 +20,7 @@ enc = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_f
     '-i', 'audio/mix.wav', '-map', '0:v', '-map', '1:a', '-vf', 'scale=out_color_matrix=bt709:out_range=tv',
     '-c:v', 'libx264', '-preset', 'medium', '-b:v', '20M', '-maxrate', '20M', '-bufsize', '40M', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-r', str(FPS),
     '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709',
-    '-af', 'volume=-0.35dB', '-c:a', 'aac', '-b:a', '320k', '-ar', '48000', '-shortest', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
+    '-af', 'volume=0.3dB,aresample=192000,alimiter=limit=0.8:level=false:attack=3:release=60,aresample=48000', '-c:a', 'aac', '-b:a', '320k', '-ar', '48000', '-shortest', '-movflags', '+faststart', out], stdin=subprocess.PIPE)
 n = 0
 while True:
     buf = dec.stdout.read(FB)
