@@ -17,3 +17,9 @@ MALE, narrator: The client had wanted to get rid of me without paying. Instead, 
 
 ## Visual concept
 him = the builder. her (herSuit) = the calm professional who handles the dispute. The client = new round-white-head character. The system is a real physical machine (gears, pipes, screens, lights) that runs the client's shop. The machine never gets sabotaged by him: it simply has nobody left to look after it.
+
+## Build notes
+- 48.8 s, 2928 frames, 35 shots; music and effects from Epidemic Sound (not in git). Final file: -14.5 LUFS, peak -1.8 dB.
+- `him` wears `himWork` (new in `duo/duo.js`), `her` wears `herSuit`.
+- Lesson: a pose name that exists only in `duo.js` crashed the render for a side character. Every pose a side character uses must be in `ARMS` in `characters.js`; unknown names now fall back to `down`.
+- `tools/render_split.sh <chunk>` re-renders one chunk on all 4 CPUs (6 s of film in about 7 minutes). After a render, check that all 8 chunks exist: `logs/done` is written even if one failed.
