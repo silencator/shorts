@@ -9,86 +9,111 @@ const on = (x, z, head, da, db, dx = 0.12, fov = 34, dy = 0.04) => ({ a: V(x - d
 const mv = (a, b, look, fov, focus, ap = 0.006, lookB) => ({ a: V(...a), b: V(...b), look: V(...look), lookB: lookB && V(...lookB), fov, focus: V(...(focus || look)), ap });
 const S = (at, set, tr, cam, cast, o = {}) => ({ at, set, tr: tr && tr.split(' ').map((v) => (/^-?\d/.test(v) ? +v : v)), cam, cast, ...o });
 const flip = (t, a, step, n) => Math.min(n - 1, Math.max(0, Math.floor((t - a) / step)));
-const HD = 1.36, ZS = -1.5, ZT = -2.1;      // the duo's head centre; the line people stand on in the shop; on the street
-const queue = (f) => [P('c1', 0.52, f(0), -2.62), P('c2', 0.94, f(1), -2.35), P('c3', -0.7, f(2), -2.5)];
+const HD = 1.36, ZS = -1.9, ZT = -2.1;      // the duo's head centre; the line people stand on in a room; outside
 
 const SHOTS = [
   // ================= HOOK
-  // "My client locked me out"
-  S(0, 'street', null, mv([-0.12, 1.34, 0.55], [0.03, 1.26, 0.12], [0, 1.12, ZT], 44, [0, 1.2, ZT]), [P('himWork', -0.6, (tl, t) => ({ expr: t < 0.55 ? 'shock' : 'scream', gaze: 1, arms: t < 0.55 ? 'give' : 'cheeks' }), ZT), P('boss', 0.6, (tl, t) => ({ expr: 'smug', gaze: -1, arms: 'hips' }), ZT)], { lock: 0.5 }),
-  // "of the entire system"  - straight through the door
-  S(0.94, 'shop', 'push', mv([-0.2, 1.6, 1.2], [0.06, 1.6, 0.5], [0.04, 1.62, -2.7], 50, [0, 1.5, -2.6]), [], { scr: 'happy' }),
-  // "I had spent months building,"
-  S(2.12, 'work', 'pull', mv([-0.18, 1.62, 1.6], [0.04, 1.62, 1.0], [0, 1.5, -2.6], 47, [0, 1.6, -2.6]), [P('himWork', -0.44, (tl, t) => ({ expr: 'grin', gaze: 1, arms: 'point', bob: true }), -2.4)], { board: (t) => board('plan', seg(t, 2.1, 3.15)) }),
-  // "and he thought he had just"
-  S(3.42, 'office', 'whip 1', mv([-0.16, 1.4, 0.6], [0.04, 1.32, 0.1], [0, 1.16, -2.4], 45, [0, 1.2, -2.6]), [P('boss', 0, (tl, t) => ({ expr: 'sly', gaze: 0.6 * Math.sin(t * 3), arms: 'clap' }), -2.68)], { hoard: [0, 0.78, -1.98, 1.2] }),
-  // "saved himself a fortune."
-  S(4.24, 'office', 'push', on(0, -2.68, HA + 0.04, 2.5, 1.85, 0.05, 38), [P('boss', 0, (tl, t) => ({ expr: 'laugh', gaze: 0, arms: 'up', bob: true }), -2.68)], { hoard: [0, 0.78, -1.98, 1.2], rain: 4.3 }),
+  // "A guy found what he thought was a"
+  S(0, 'site', null, mv([-0.14, 1.4, 0.72], [0.04, 1.34, 0.25], [0, 1.1, -1.9], 45, [0, 1.15, -1.8]), [P('jerk', 0, (tl, t) => ({ expr: t < 0.75 ? 'shock' : 'laugh', gaze: 0, gazeY: 1, arms: 'hold', bob: t > 0.75 }), -1.9)], { hole: 1, box: [0, 0.62, -1.62, 0.95, { jig: 1, lid: 1.5 }], glint: [0, 0.9, -1.5, 0.34], gold: [0, 0.95, -1.0, 0.5] }),
+  // "fortune hidden inside"
+  S(1.34, 'bench', 'push', mv([-0.2, 1.62, -0.05], [0.1, 1.5, -0.42], [0, 0.97, -1.6], 44, [0, 0.98, -1.55], 0.005), [], { box: [0, 0.76, -1.6, 1.05, {}], glint: [0, 1.06, -1.45, 0.3, 0.6], gold: [0.1, 1.45, -1.0, 0.7] }),
+  // "a wall at work,"
+  S(2.38, 'cav', 'pull', mv([0.12, 1.4, 0.75], [-0.04, 1.36, 0.4], [0, 1.16, CZ], 45, [0, 1.2, -1.6]), [P('jerk', 0, (tl, t) => ({ expr: 'grin', gaze: 0, gazeY: 1, arms: 'cheeks', rich: t > 2.75 }), -2.2)], { box: [0, 0.75, -1.42, 0.8, { lid: 1.5 }], glint: [0, 1.0, -1.3, 0.28, 0.8], gold: [0, 1.0, -0.9, 0.5] }),
+  // "and he was so excited that"
+  S(3.3, 'site', 'pull', mv([0.2, 1.42, 1.3], [-0.05, 1.34, 0.8], [0, 1.2, ZS], 45, [0, 1.1, ZS]), [P('jerk', 0, (tl, t) => ({ expr: 'laugh', arms: Math.floor(t * 3.4) % 2 ? 'dance' : 'up', rich: true, bob: true }), ZS, (tl) => 0.12 * Math.abs(Math.sin(tl * 9)))], { hole: 1, rain: [2.6, 0, -2.0] }),
+  // "he quit his job immediately."  - the letter slaps down
+  S(4.54, 'trailer', 'whip 1', mv([-0.12, 1.5, 0.55], [0.04, 1.42, 0.15], [0, 1.2, -2.2], 46, [0, 1.2, -2.3]), [P('boss', 0.27, (tl, t) => ({ expr: t < 4.82 ? 'full0' : 'shock', gaze: -1, gazeY: 0, arms: t < 4.82 ? 'down' : 'up' }), -2.68)], { pap: ['quit', -0.27, 1.16, -1.9, 0.62, 4.84], bang: 4.84 }),
+  // "But there was just one problem."
+  S(5.86, 'site', 'whip -1', on(0, ZS, HD, 2.6, 2.0, 0.06, 38), [P('herWork', 0, (tl, t) => ({ expr: t < 6.55 ? 'neutral' : 'judge', gaze: t < 6.55 ? 0.5 : 0, arms: t < 6.55 ? 'cross' : 'idea' }), ZS)], { hole: 1 }),
+  // "The gold was fake."  - big beat
+  S(7.5, 'bench', 'zoom', mv([-0.1, 1.42, 0.25], [0.03, 1.38, 0.0], [0, 1.24, -1.6], 45, [0, 1.3, -1.55], 0.004), [], { big: [0, 1.36, -1.55, 0.78, 7.72, 8.75] }),
   // ================= BUILD
-  // "I had been hired to create"
-  S(5.7, 'shop', 'pull', mv([-0.2, 1.5, 1.35], [0.05, 1.46, 0.9], [0, 1.34, ZS], 46, [0, 1.2, ZS]), [P('himWork', -0.5, { expr: 'grin', gaze: 1, arms: 'give', bob: true }, ZS), P('boss', 0.52, { expr: 'laugh', gaze: -1, arms: 'clap', bob: true }, ZS)], { scr: 'happy', hired: [0, 1.98, -1.75, 6.2] }),
-  // "and maintain a system"  - hands on the gears
-  S(6.86, 'shop', 'push', mv([0.2, 1.3, 0.75], [0.08, 1.26, 0.25], [0.06, 1.2, -2.0], 46, [0, 1.15, -1.8]), [P('himWork', -0.28, (tl, t) => ({ expr: t < 7.5 ? 'happy' : 'grin', gaze: 1, arms: 'point', bob: true }), -1.72)], { scr: 'happy', fast: 1 }),
-  // "for his business."
-  S(7.86, 'street', 'pull', mv([-0.2, 1.75, 1.7], [0.04, 1.88, 2.15], [0, 1.86, -2.6], 50, [0, 1.5, -2.5]), [P('boss', 0, { expr: 'grin', gaze: 0, arms: 'up', bob: true }, -2.45), ...queue((i) => ({ expr: 'laugh', arms: ['up', 'clap', 'wave'][i], gaze: [-1, -1, 1][i], bob: true }))]),
-  // "I put in countless hours"  - the clock spins, the mugs pile up
-  S(8.64, 'work', 'whip -1', mv([1.15, 1.72, 1.15], [0.92, 1.7, 0.75], [0.92, 1.56, -2.4], 47, [0.7, 1.4, -2.3]), [P('himWork', 0.62, (tl, t) => ({ expr: t < 9.4 ? 'neutral' : 'tired', gaze: 0, gazeY: 1, arms: 'hold' }), -2.2)], { board: () => board('plan', 1), lap: [0.62, 0.74, -1.7], mugs: [0.18, 0.74, -1.6, 8.75], clock: [8.7, 10.2] }),
-  // "making sure everything worked properly,"  - along the belt
-  S(9.92, 'shop', 'push', mv([-0.3, 1.2, -0.35], [1.5, 1.3, 0.05], [0.05, 0.92, -2.12], 50, [0.8, 0.9, -2.12], 0.005, [1.6, 1.08, -2.12]), [P('himWork', (tl) => 0.75 + tl * 0.6, { expr: 'grin', gaze: -0.6, gazeY: 1, arms: 'read' }, -2.6)], { scr: 'happy', fast: 1 }),
-  // "fixing problems,"
-  S(11.64, 'shop', 'whip -1', mv([-0.3, 1.5, 1.15], [-0.06, 1.46, 0.75], [-0.02, 1.4, -2.4], 46, [0, 1.4, -2.4]), [P('himWork', -0.34, (tl, t) => ({ expr: 'full0', gaze: 1, arms: Math.sin(t * 22) > 0 ? 'point' : 'give', sweat: true }), -1.75)], { scr: 'worry', steam: [0.62, 2.2, -2.3], shakeS: 0.5, alarm: 1 }),
-  // "and keeping things running."
-  S(12.5, 'shop', 'push', mv([-0.1, 1.5, 1.75], [0.06, 1.46, 1.3], [0, 1.4, -1.7], 45, [0, 1.3, ZS]), [P('himWork', -0.36, (tl, t) => ({ expr: 'laugh', gaze: 0.4, arms: 'guns', bob: true }), ZS)], { scr: 'happy', fast: 1, running: [0.33, 1.2, -1.6, 12.98], stars: [0.36, 1.22, -1.7, 13.0] }),
-  // "But when it came time to settle things,"
-  S(13.46, 'office', 'pull', mv([-0.35, 1.48, 1.85], [-0.05, 1.42, 1.45], [-0.06, 1.2, -2.2], 46, [0, 1.2, -2.3]), [P('himWork', -0.5, (tl, t) => ({ expr: 'grin', gaze: 1, arms: 'give' }), -1.6), P('boss', 0.36, (tl, t) => ({ expr: t < 14.3 ? 'neutral' : 'full0', gaze: -1, arms: 'hold' }), -2.68)], { hoard: [0.55, 0.78, -2.05, 0.8], inv: [-0.09, 1.0, -1.56] }),
-  // "the client suddenly became difficult."  - big beat
-  S(15.2, 'office', 'zoom', on(0.3, -2.68, HA + 0.02, 1.95, 1.5, 0.05, 36, 0), [P('boss', 0.3, (tl, t) => ({ expr: t < 15.55 ? 'full0' : 'squint', gaze: -0.6, arms: t < 15.55 ? 'hold' : 'cross' }), -2.68)], { hoard: [0.55, 0.78, -2.05, 0.8] }),
-  // "He started questioning my work,"
-  S(16.82, 'shop', 'pull', mv([0.12, 1.46, 1.3], [-0.06, 1.42, 0.8], [0, 1.26, ZS], 45, [0, 1.2, ZS]), [P('boss', 0.5, (tl, t) => ({ expr: 'angry', gaze: -1, arms: Math.sin(t * 9) > -0.2 ? 'point' : 'hips', talk: true }), ZS), P('himWork', -0.5, (tl, t) => ({ expr: 'confused', gaze: 1, arms: 'shrug' }), ZS)], { scr: 'sad', qs: 17.2 }),
-  // "delaying payments,"  - pay day keeps moving
-  S(18.22, 'office', 'push', mv([-0.05, 1.3, 0.3], [0.03, 1.24, 0.02], [0, 1.17, -1.95], 47, [0, 1.17, -1.95], 0.004), [], { cal: [18.3, 0.24, 5] }),
-  // "and acting as though I was no longer needed."
-  S(19.24, 'street', 'pull', mv([0.2, 1.42, 1.5], [-0.03, 1.36, 1.1], [0, 1.14, ZT], 46, [0, 1.1, ZT]), [P('himWork', -0.4, (tl, t) => ({ expr: t < 20.2 ? 'full0' : 'sad', gaze: t < 20.2 ? 0 : 0.6, arms: 'down' }), -2.18, (tl) => 0.2 + 1.1 * Math.max(0, 1 - tl / 0.4) ** 2), P('boss', 0.55, (tl, t) => ({ expr: 'smug', gaze: t < 20.2 ? -1 : 0.4, arms: 'clap' }), ZT)], { bin: [-0.4, 0, -1.98, 19.66] }),
-  // "Eventually, he removed my access."
-  S(21.02, 'shop', 'push', mv([-0.12, 1.74, 0.1], [0.02, 1.69, -0.22], [0, 1.6, -2.48], 47, [0, 1.68, -2.48], 0.003), [], { access: [21.1, 22.0, 22.32] }),
-  // "He clearly believed that once he changed"
-  S(23.08, 'office', 'pull', mv([-0.2, 1.45, 0.45], [0.05, 1.36, 0.0], [0, 1.16, -2.3], 44, [0, 1.2, -2.6]), [P('boss', 0, (tl, t) => ({ expr: t < 23.9 ? 'smug' : 'sly', gaze: 0, gazeY: 1, arms: 'hold', bob: true }), -2.68)], { lap: [0, 0.78, -2.2], hoard: [0.62, 0.78, -2.05, 0.7] }),
-  // "the passwords,"
-  S(24.6, 'shop', 'push', mv([0.1, 1.74, 0.05], [-0.02, 1.69, -0.22], [0, 1.6, -2.48], 47, [0, 1.68, -2.48], 0.003), [], { pwd: [24.55, 25.0, 25.02] }),
-  // "I would have no choice but to walk away."
-  S(25.44, 'street', 'pull', mv([-0.35, 1.4, 1.2], [-0.95, 1.34, 0.85], [-0.3, 1.14, ZT], 46, [-0.6, 1.1, ZT], 0.006, [-1.0, 1.14, ZT]), [P('himWork', (tl) => -0.15 - tl * 0.55, { expr: 'sad', gaze: -1, walk: true, arms: 'down' }, ZT)], { lock: -1 }),
-  // "What he didn't seem to understand"
-  S(27.1, 'shop', 'whip 1', mv([0.2, 1.52, 1.5], [0.02, 1.5, 1.0], [0.04, 1.4, -1.9], 46, [0.1, 1.2, ZS]), [P('boss', 0.36, (tl, t) => ({ expr: t < 28.3 ? 'smug' : 'confused', gaze: t < 28.3 ? 0 : -1, arms: t < 28.3 ? 'cross' : 'eat' }), ZS)], { scr: 'worry', sparks: 1 }),
-  // "was how much of his business depended"
-  S(28.94, 'map', 'pull', mv([-0.22, 1.6, 0.35], [0.03, 1.56, 0.95], [0, 1.27, -2.6], 47, [0, 1.5, -2.5]), [], { nodes: [29.3, 29.5, 29.72, 29.92, 30.1, 30.28] }),
-  // "on the system I had built."
-  S(30.84, 'map', 'push', mv([0.16, 1.44, 0.85], [-0.02, 1.4, 0.45], [0, 1.24, -2.0], 47, [0, 1.3, -1.7]), [P('himWork', 0, (tl, t) => ({ expr: 'smug', gaze: 0, arms: 'cross' }), -1.9, -0.3)], { nodes: [0, 0, 0, 0, 0, 0] }),
-  // "I decided not to get into a pointless argument."
-  S(31.78, 'street', 'pull', mv([0.15, 1.42, 1.1], [-0.05, 1.36, 0.6], [0, 1.18, ZT], 45, [0, 1.2, ZT]), [P('boss', 0.52, (tl, t) => ({ expr: 'scream', gaze: -1, arms: t % 0.5 < 0.25 ? 'fists' : 'up', talk: true }), ZT), P('himWork', -0.52, (tl, t) => ({ expr: t < 33.0 ? 'bored' : 'smug', gaze: t < 33.0 ? 1 : -0.3, arms: t < 33.0 ? 'down' : 'wave' }), ZT)], { lock: -1, steam: [0.52, 1.4, ZT - 0.02] }),
+  // "The original poster worked for a construction company"
+  S(9.24, 'house', 'pull', mv([-0.22, 1.5, 1.1], [0.02, 1.42, 0.7], [0, 1.24, ZT], 47, [0, 1.2, ZT]), [P('himWork', -0.42, (tl, t) => ({ expr: 'grin', gaze: 0.2, arms: t < 10.3 ? 'wave' : 'hips', bob: true }), ZT), P('herWork', 0.44, (tl, t) => ({ expr: t < 10.3 ? 'happy' : 'neutral', gaze: -0.6, arms: 'hips' }), ZT)], { old: 1, van: [1.3, -2.95] }),
+  // "that renovated houses."  - wreck to new
+  S(11.2, 'house', 'pull', mv([-0.1, 1.75, 1.7], [0.06, 1.8, 2.3], [0, 1.22, -3.2], 50, [0, 1.6, -3.0], undefined, [0, 1.5, -3.2]), [P('himWork', -0.42, { expr: 'laugh', gaze: 0.4, arms: 'up', bob: true }, ZT), P('herWork', 0.44, { expr: 'grin', gaze: -0.4, arms: 'clap', bob: true }, ZT)], { reno: 11.42, stars: [0, 1.7, -2.6, 11.55, 2.4], van: [1.6, -2.95] }),
+  // "Their rule was simple."
+  S(12.4, 'trailer', 'push', mv([-0.18, 1.52, 0.6], [0.02, 1.46, 0.2], [0, 1.28, -2.2], 46, [0.2, 1.3, -2.2]), [P('boss', -0.3, (tl, t) => ({ expr: 'grin', gaze: 0.8, arms: 'point', talk: true }), -2.68)], { pap: ['rule', 0.24, 1.27, -2.1, 0.7, 12.5] }),
+  // "If workers found money or valuables hidden inside the walls,"
+  S(13.46, 'cav', 'whip 1', mv([-0.16, 1.42, 0.75], [0.08, 1.36, 0.35], [0, 1.16, CZ], 45, [0, 1.2, -1.6]), [P('c1', 0, (tl, t) => ({ expr: t < 14.05 ? 'full0' : t < 14.6 ? 'grin' : 'shock', gaze: t < 14.6 ? -0.6 : 0.6, gazeY: 1, arms: t < 14.6 ? 'down' : 'cheeks' }), -2.2)], { loot: [0.02, 0.75, -1.38, 1.05, 14.08, 14.5], stars: [0, 1.0, -1.3, 14.55, 0.7] }),
+  // "they were allowed to keep them."
+  S(16.0, 'site', 'pull', mv([0.18, 1.45, 1.6], [-0.04, 1.4, 1.2], [0, 1.2, ZS], 46, [0, 1.1, ZS]), [P('c1', -0.4, (tl, t) => ({ expr: 'laugh', arms: 'up', bob: true }), ZS), P('c2', 0.4, (tl, t) => ({ expr: 'laugh', arms: 'clap', gaze: -1, bob: true }), ZS)], { hole: 1, cash: 16.05, conf: 16.3 }),
+  // "One of his coworkers, however,"
+  S(17.12, 'site', 'whip -1', mv([-0.35, 1.36, 1.0], [-0.02, 1.3, 0.55], [-0.05, 1.12, ZS], 45, [0, 1.1, ZS]), [P('jerk', (tl) => 0.35 - 0.35 * easeOut(clamp(tl / 0.7)), (tl, t) => ({ expr: 'smug', gaze: -0.5, arms: 'hips', walk: tl < 0.7 }), ZS)], {}),
+  // "was an absolute nightmare."  - big beat
+  S(18.4, 'site', 'zoom', on(0, ZS, HA + 0.02, 1.85, 1.35, 0.06, 40, -0.02), [P('jerk', 0, (tl, t) => ({ expr: 'sly', gaze: 0.5 * Math.sin(t * 2.4), arms: 'fists' }), ZS)], { mood: 'night', red: 1 }),
+  // "He constantly made fun of the poster's clothes"
+  S(19.96, 'site', 'pull', mv([0.16, 1.5, 1.5], [-0.04, 1.46, 1.1], [0, 1.26, ZS], 46, [0, 1.2, ZS]), [P('jerk', -0.46, (tl, t) => ({ expr: 'laugh', gaze: 1, arms: 'point', bob: true, talk: true }), ZS), P('himWork', 0.44, (tl, t) => ({ expr: t < 20.9 ? 'confused' : 'sad', gaze: -1, gazeY: t < 20.9 ? 1 : 0, arms: t < 20.9 ? 'give' : 'down' }), ZS)], { say: ['bNice', -0.16, 1.95, -1.85, 20.3] }),
+  // "and accent."
+  S(21.8, 'site', 'whip 1', mv([0.06, 1.48, 0.85], [0.0, 1.44, 0.6], [0, 1.4, ZS], 45, [0, 1.3, ZS]), [P('himWork', 0.0, (tl, t) => ({ expr: 'awkward', gaze: -0.8, arms: 'shrug', talk: true }), ZS)], { say: ['bBlah', -0.05, 2.02, -1.95, 21.88] }),
+  // "But one day, he went even further."
+  S(22.66, 'site', 'whip -1', mv([-0.3, 1.3, 0.9], [0.12, 1.24, 0.45], [-0.08, 1.1, ZS], 45, [0, 1.1, ZS], 0.006, [0.08, 1.12, ZS]), [P('jerk', (tl) => -0.32 + 0.24 * tl, (tl, t) => ({ expr: 'sly', gaze: Math.sin(t * 5) > 0 ? 1 : -1, arms: 'hold', prop: 'phone', walk: true }), ZS)], { mood: 'night', glowP: 1 }),
+  // "He went through the poster's private Instagram account"
+  S(24.5, 'site', 'push', mv([-0.1, 1.3, 0.4], [0.04, 1.26, 0.12], [0, 1.17, -1.6], 47, [0, 1.2, -1.5], 0.004), [], { mood: 'night', phone: [0, 1.22, -1.5, 0.96, 25.4, 24.9, 26.15] }),
+  // "and showed pictures to their boss, hoping to get him in trouble."
+  S(26.6, 'trailer', 'pull', mv([-0.2, 1.5, 1.5], [0.04, 1.42, 1.0], [0, 1.2, -2.2], 46, [0, 1.2, -2.2]), [P('jerk', -0.34, (tl, t) => ({ expr: t < 28.05 ? 'grin' : 'sly', gaze: 1, arms: t < 28.05 ? 'give' : 'clap', talk: t < 28.05 }), -1.6), P('boss', 0.4, (tl, t) => ({ expr: t < 27.6 ? 'neutral' : 'squint', gaze: t < 27.6 ? -1 : 0, gazeY: 1, arms: 'hold', prop: 'phone' }), -2.68)], {}),
+  // "Unfortunately for him,"
+  S(28.92, 'trailer', 'push', on(0.4, -2.68, HA + 0.04, 2.3, 1.75, 0.06, 38), [P('boss', 0.4, (tl, t) => ({ expr: t < 29.42 ? 'squint' : 'laugh', gaze: 0, gazeY: 1, arms: 'hold', prop: 'phone', bob: t > 29.42 }), -2.68)], {}),
+  // "the boss and the poster had known each other for years."
+  S(30.2, 'trailer', 'push', mv([-0.5, 2.0, -1.35], [0.44, 2.04, -1.65], [-0.42, 1.9, -3.33], 47, [0, 1.98, -3.33], 0.003, [0.4, 1.9, -3.33]), [], {}),
+  // "So instead of getting the poster fired,"
+  S(32.34, 'trailer', 'pull', mv([0.2, 1.52, 1.5], [-0.02, 1.46, 1.05], [0, 1.24, -2.0], 46, [0, 1.2, -2.0]), [P('himWork', -0.27, (tl, t) => ({ expr: t < 33.7 ? 'awkward' : 'confused', gaze: 1, arms: t < 33.7 ? 'down' : 'shrug' }), -1.62), P('boss', 0.42, (tl, t) => ({ expr: t < 33.5 ? 'neutral' : 'grin', gaze: -1, arms: t < 33.5 ? 'hold' : 'hips', talk: true }), -2.68)], {}),
+  // "he gave him an idea."
+  S(34.2, 'trailer', 'push', on(0.4, -2.68, HA + 0.12, 2.35, 1.95, 0.05, 40), [P('boss', 0.4, (tl, t) => ({ expr: t < 34.6 ? 'grin' : 'sly', gaze: -0.6, arms: 'raise' }), -2.68)], { bulb: [0.4, 1.7, -2.5, 34.66] }),
   // ================= EXPLANATION
-  // "Instead, I kept records of the work I had completed"
-  S(33.84, 'work', 'push', mv([-0.25, 1.7, 1.3], [0.0, 1.68, 0.65], [0.0, 1.54, -3.3], 47, [0, 1.8, -3.2]), [P('himWork', -0.5, (tl, t) => ({ expr: 'sly', gaze: 1, arms: 'point' }), -2.6)], { board: (t) => board('done', seg(t, 34.3, 35.7)) }),
-  // "and the payments that were still outstanding."
-  S(35.98, 'work', 'push', mv([-0.06, 1.78, 0.6], [0.02, 1.8, 0.2], [0, 1.74, -3.3], 47, [0, 1.86, -3.3], 0.003), [], { board: (t) => board('owed', seg(t, 36.24, 36.4), seg(t, 36.52, 36.68), seg(t, 36.88, 37.04)) }),
-  // "I pursued the dispute"  - she takes the case
-  S(37.84, 'law', 'pull', mv([-0.3, 1.62, 1.35], [0.0, 1.56, 0.9], [0, 1.36, -2.0], 47, [0, 1.3, -2.1]), [P('herSuit', 0.42, (tl, t) => ({ expr: t < 38.5 ? 'neutral' : 'smug', gaze: -1, arms: 'read' }), -2.15), P('himWork', -0.44, { expr: 'grin', gaze: 1, arms: 'give' }, -2.15)], { files: [0.0, 0.74, -1.78, 37.9] }),
-  // "through the proper channels"  - stamped
-  S(38.98, 'law', 'push', mv([-0.02, 1.42, -0.88], [-0.04, 1.36, -1.0], [-0.05, 0.76, -1.45], 44, [-0.05, 0.76, -1.45], 0.003), [], { stamp: 39.42 }),
-  // "rather than risking damage to his business."
-  S(39.98, 'law', 'pull', on(0.42, -2.15, HD, 2.15, 1.65, 0.08, 38), [P('herSuit', 0.42, (tl, t) => ({ expr: t < 40.7 ? 'judge' : 'grin', gaze: -0.4, arms: t < 40.7 ? 'cross' : 'idea' }), -2.15), P('himWork', -0.44, { expr: 'smug', gaze: 1, arms: 'clap' }, -2.3)]),
+  // "The coworker had once joked that if he ever won"
+  S(35.34, 'site', 'pull', mv([-0.18, 1.45, 1.2], [0.03, 1.4, 0.75], [0, 1.22, ZS], 46, [0, 1.1, ZS]), [P('jerk', -0.36, (tl, t) => ({ expr: 'grin', gaze: 0.7, arms: 'wave', talk: true, bob: true }), ZS), P('c1', 0.42, { expr: 'laugh', gaze: -1, arms: 'clap', bob: true }, ZS)], { mood: 'flash', ticket: [-0.03, 1.42, -1.72] }),
+  // "the lottery, he would quit immediately."
+  S(37.0, 'lotto', 'push', mv([0.14, 1.52, 1.05], [-0.04, 1.42, 0.3], [0, 1.4, -2.0], 47, [0, 1.2, -2.0]), [P('jerkRich', 0, (tl, t) => (t < 37.98 ? { expr: 'laugh', arms: 'up', rich: true, bob: true } : { expr: t < 38.3 ? 'smug' : 'laugh', arms: t < 38.3 ? 'cross' : 'wave', bob: true }), -2.0, 0.06)], { big3: [(t) => (t < 38.05 ? 'jackpot' : 'iquit'), 0, 1.98, -1.9, 37.18, 38.05], rain: [36.6, 0, -2.0], mild: 1 }),
+  // "So the poster decided to make him believe that"
+  S(39.08, 'home', 'pull', mv([-0.25, 1.5, 0.75], [0.03, 1.42, 0.25], [0, 1.2, -2.2], 45, [0, 1.25, -2.3]), [P('himWork', -0.14, (tl, t) => ({ expr: t < 39.9 ? 'neutral' : 'sly', gaze: t < 39.9 ? 0.4 : 0, gazeY: t < 39.9 ? 0 : 1, arms: t < 39.9 ? 'idea' : 'clap' }), -2.3)], { lapB: [0.34, 0.755, -1.68], lapK: 0.72 }),
+  // "his lottery moment had finally arrived."
+  S(40.9, 'home', 'push', mv([-0.14, 1.86, -0.55], [0.05, 1.88, -0.85], [0, 1.74, -3.33], 47, [0, 1.86, -3.33], 0.003), [], { plan: [40.86, 42.5] }),
+  // "He bought fake gold coins online for just $40,"
+  S(42.98, 'home', 'pull', mv([-0.1, 1.14, -0.36], [0.03, 1.08, -0.58], [0, 0.93, -1.85], 44, [0, 0.98, -1.85], 0.002), [], { lap: [0, 0.755, -1.72], shop: [43.3, 44.6, 44.82] }),
+  // "placed them inside an old metal box,"
+  S(45.5, 'bench', 'push', mv([0.2, 1.5, 0.0], [-0.06, 1.42, -0.32], [0, 1.0, -1.6], 45, [0, 1.0, -1.5], 0.005), [], { box: [0, 0.76, -1.6, 1.0, { fall: 45.46 }], shut: 46.95 }),
+  // "and hid the box inside a wall."
+  S(47.3, 'cav', 'pull', mv([0.14, 1.42, 0.75], [-0.03, 1.38, 0.35], [0, 1.18, CZ], 45, [0, 1.2, -1.6]), [P('himWork', 0, (tl, t) => ({ expr: t < 48.15 ? 'grin' : 'smug', gaze: t < 48.15 ? 0 : 0.8 * Math.sin(t * 9), gazeY: t < 48.15 ? 1 : 0, arms: t < 48.15 ? 'give' : 'down' }), -2.2)], { boxIn: 47.3 }),
+  // "Eventually, the coworker"
+  S(48.92, 'site', 'pull', mv([-0.26, 1.42, 1.1], [0.0, 1.36, 0.65], [0.03, 1.16, -2.4], 45, [0, 1.1, -2.2]), [P('jerk', -0.2, (tl, t) => ({ expr: t < 49.75 ? 'squint' : 'angry', gaze: 0.7, arms: 'raise' }), -2.2)], { hammer: [49.72] }),
+  // "discovered it."
+  S(49.9, 'cav', 'push', mv([-0.12, 1.4, 0.7], [0.04, 1.37, 0.35], [0, 1.18, CZ], 45, [0, 1.2, -1.6]), [P('jerk', 0, (tl, t) => ({ expr: t < 50.35 ? 'full0' : 'shock', gaze: 0, gazeY: 1, arms: 'down' }), -2.2)], { box: [0, 0.75, -1.42, 0.86, { lid: 0 }], wall: 49.99, chunks: [49.99, 0, 1.3, CZ + 0.06, 1.0, 0.7, 0.62], shakeS: 0.0, bang: 49.99 }),
+  // "The moment he opened the box,"
+  S(50.62, 'bench', 'push', mv([-0.16, 1.55, 0.35], [0.05, 1.48, 0.0], [0, 1.1, -1.75], 45, [0, 1.1, -1.7]), [P('jerk', 0, (tl, t) => ({ expr: t < 51.45 ? 'full0' : 'shock', gaze: 0, gazeY: 1, arms: t < 51.45 ? 'down' : 'cheeks' }), -2.3, 0.13)], { box: [0, 0.76, -1.55, 0.95, {}], open: [51.3, 51.62], openTo: 1.5, gold: [0, 1.05, -0.8, 0.35], glint: [0, 0.98, -1.35, 0.36, 0.6] }),
+  // "he thought he was rich."  - big beat
+  S(51.94, 'site', 'zoom', mv([0.1, 1.36, 0.6], [-0.03, 1.3, 0.2], [0, 1.2, ZS], 44, [0, 1.15, ZS]), [P('jerk', 0, (tl, t) => ({ expr: 'laugh', arms: 'up', rich: true, bob: true }), ZS)], { hole: 1, rain: [51.0, 0, -2.0], big3: ['rich', 0, 1.8, -2.1, 52.5] }),
+  // "He immediately insulted the boss, called him a loser,"
+  S(53.18, 'site', 'pull', mv([-0.18, 1.5, 1.2], [0.03, 1.44, 0.75], [0, 1.26, ZS], 46, [0, 1.15, ZS]), [P('jerk', -0.42, (tl, t) => ({ expr: t < 54.85 ? 'scream' : 'laugh', gaze: 1, arms: 'point', talk: true, bob: true }), ZS), P('boss', 0.44, (tl, t) => ({ expr: t < 53.7 ? 'full0' : 'shock', gaze: -1, arms: t < 53.7 ? 'hips' : 'down' }), ZS)], { hole: 1, say: [(t) => (t < 54.94 ? 'bDumb' : 'bLoser'), 0.0, 1.96, -1.8, 53.75, 55.05] }),
+  // "and quit on the spot."  - through the wall
+  S(55.6, 'site', 'pull', mv([0.16, 1.55, 2.4], [-0.02, 1.48, 2.0], [0.03, 1.2, -2.4], 46, [0, 1.1, -2.6]), [P('jerk', 0.05, (tl, t) => (t < 55.92 ? { expr: 'laugh', arms: 'up', gaze: 0 } : { back: true, arms: 'up', walk: true }), (tl, t) => -1.9 - 1.5 * easeOut(seg(t, 55.92, 56.14)) - 3.6 * seg(t, 56.14, 57.05)), P('himWork', -0.47, (tl, t) => ({ expr: t < 56.12 ? 'neutral' : 'shock', gaze: 0.8, arms: 'down' }), -1.75), P('herWork', 0.54, (tl, t) => ({ expr: t < 56.12 ? 'judge' : 'shock', gaze: -0.8, arms: t < 56.12 ? 'cross' : 'cheeks' }), -1.75)], { man: 56.12, hole: 1, chunks: [56.12, 0.05, 0.95, -3.35, 1.5, 1], bang: 56.12, steam: [0.05, 0.9, -3.2, 56.12] }),
+  // "He even shouted that he was rich and didn't need the job anymore,"
+  S(56.98, 'house', 'push', mv([-0.2, 1.42, 1.0], [0.06, 1.34, 0.35], [0, 1.2, ZT], 46, [0, 1.1, ZT]), [P('jerk', (tl) => 0.1 * Math.sin(tl * 5), (tl, t) => ({ expr: 'laugh', arms: 'up', rich: true, talk: true, bob: true }), ZT, (tl) => 0.1 * Math.abs(Math.sin(tl * 8)))], { manF: 1, burst: [56.8, 0, 0.9, -1.95], say: [(t) => (t < 58.19 ? 'bRich' : 'bNeed'), -0.02, 1.86, -1.85, 57.5, 58.3] }),
+  // "but what he didn't know was that"
+  S(59.26, 'site', 'pull', mv([0.2, 1.55, 1.4], [-0.02, 1.48, 0.9], [0, 1.3, -1.9], 47, [0, 1.25, -1.9]), [P('himWork', -0.5, (tl, t) => ({ expr: 'smug', gaze: 0.6, arms: 'cross' }), -1.9), P('herWork', 0.5, (tl, t) => ({ expr: t < 60.0 ? 'judge' : 'grin', gaze: -0.6, arms: 'cross' }), -1.9)], { man: -1, hole: 1, steam: [0.05, 0.6, -3.2, 56.6] }),
+  // "the coins were completely fake."
+  S(60.6, 'bench', 'push', mv([-0.12, 1.42, 0.7], [0.03, 1.38, 0.42], [0, 1.2, -1.6], 46, [0, 1.25, -1.55], 0.004), [], { big: [-0.24, 1.42, -1.7, 0.56, 60.75, 61.75], pap: ['receipt', 0.23, 1.3, -1.5, 0.56, 61.15], tinbox: 1 }),
   // ================= PAYOFF
-  // "The client had wanted to get rid of me without paying."
-  S(41.5, 'office', 'whip 1', mv([-0.2, 1.42, 0.7], [0.05, 1.34, 0.1], [0, 1.14, -2.4], 46, [0, 1.2, -2.6]), [P('boss', 0, (tl, t) => ({ expr: 'laugh', gaze: 0, arms: Math.floor(t * 3.4) % 2 ? 'dance' : 'up', bob: true }), -2.68, (tl) => 0.05 * Math.abs(Math.sin(tl * 9)))], { hoard: [0, 0.78, -1.98, 1.35], rain: 41.6 }),
-  // "Instead, he created"
-  S(43.62, 'shop', 'push', mv([-0.15, 1.52, 1.4], [0.04, 1.5, 0.95], [0.04, 1.42, -2.0], 46, [0, 1.3, ZS]), [P('boss', 0.36, (tl, t) => ({ expr: 'shock', gaze: -1, arms: 'cheeks', sweat: true }), ZS)], { scr: 'alarm', alarm: 1, steam: [0.0, 2.6, -2.4], shakeS: 0.8, fast: 2 }),
-  // "a much bigger problem"  - big beat
-  S(44.62, 'shop', 'zoom', mv([0.1, 1.5, 1.2], [-0.02, 1.42, 0.85], [0, 1.18, ZS], 47, [0, 1.1, ZS]), [P('boss', 0, (tl, t) => ({ expr: 'scream', gaze: 0, arms: 'up', sweat: true }), ZS - 0.1)], { scr: 'alarm', alarm: 1, steam: [0.0, 2.6, -2.4], shakeS: 0.6, fast: 3, flood: [44.5, 0, ZS - 0.32, 0.92, 1.0, 0.5, 0.0035, 0.36] }),
-  // "for himself."
-  S(45.54, 'street', 'pull', mv([0.15, 1.6, 1.1], [-0.02, 1.62, 1.6], [0, 1.56, -2.5], 50, [0, 1.5, -2.5]), [P('himWork', -0.44, (tl, t) => ({ expr: 'shock', gaze: -1, arms: 'down' }), ZT), P('herSuit', 0.44, (tl, t) => ({ expr: 'judge', gaze: 1, arms: 'cross' }), ZT)], { lock: -1, full: 1, flood: [43.4, 0, -2.75, 0.5, 1.0, 0.25] }),
-  // "Would you have handled the situation differently?"
-  S(46.5, 'street', 'push', mv([-0.12, 1.5, 0.75], [0.03, 1.4, 0.2], [0, 1.3, ZT], 45, [0, 1.3, ZT]), [P('himWork', -0.44, (tl, t) => ({ expr: t < 47.3 ? 'grin' : 'smug', gaze: 0, arms: t < 47.3 ? 'give' : 'shrug', talk: t < 47.98 })), P('herSuit', 0.44, (tl, t) => ({ expr: t < 47.3 ? 'neutral' : 'smug', gaze: 0, arms: 'cross' }))].map((c) => { c[2] = ZT; return c; }), { lock: -1, full: 1, flood: [43.4, 0, -2.75, 0.5, 1.0, 0.25] }),
+  // "And after he left,"
+  S(62.24, 'site', 'pull', mv([-0.24, 1.55, 1.3], [0.02, 1.5, 0.95], [0, 1.3, -1.9], 47, [0, 1.25, -1.9]), [P('boss', 0.42, (tl, t) => ({ expr: 'grin', gaze: -1, arms: 'hips' }), -1.85), P('himWork', -0.44, (tl, t) => ({ expr: 'laugh', gaze: 1, arms: 'clap', bob: true }), -1.85)], { man: -1, hole: 1 }),
+  // "the boss revealed something even better."
+  S(63.22, 'trailer', 'whip 1', mv([0.18, 1.52, 0.7], [-0.03, 1.44, 0.2], [0, 1.22, -2.2], 45, [0, 1.2, -2.4]), [P('boss', -0.2, (tl, t) => ({ expr: t < 64.1 ? 'sly' : 'grin', gaze: t < 64.1 ? 0.7 : 0, arms: t < 64.1 ? 'cross' : 'serve', talk: true }), -2.68)], { pap: ['back', 0.3, 1.2, -2.0, 0.56, 64.15] }),
+  // "He had already been planning to fire that coworker"
+  S(65.04, 'trailer', 'push', mv([-0.1, 1.34, 0.05], [0.03, 1.3, -0.15], [0, 1.2, -1.8], 47, [0, 1.2, -1.8], 0.003), [], { pap: ['fire', 0, 1.36, -1.8, 1.0, -1, 66.24], bang: 66.32 }),
+  // "because he was constantly showing up late."
+  S(67.0, 'trailer', 'push', mv([0.1, 1.34, 0.05], [-0.03, 1.3, -0.15], [0, 1.2, -1.8], 47, [0, 1.2, -1.8], 0.003), [], { pap: ['late', 0, 1.36, -1.8, 1.0, -1, 67.2, 68.45] }),
+  // "The poster ended his story by saying"
+  S(68.8, 'home', 'pull', mv([-0.22, 1.52, 0.9], [0.03, 1.46, 0.4], [0, 1.24, -2.1], 46, [0, 1.25, -2.2]), [P('himWork', -0.42, (tl, t) => ({ expr: 'grin', gaze: 0.3, arms: 'give', talk: true }), -2.3), P('herWork', 0.44, (tl, t) => ({ expr: 'smug', gaze: -1, arms: 'cross' }), -2.3)], { }),
+  // "those fake coins were the best $40"
+  S(70.34, 'home', 'push', mv([-0.1, 1.78, -0.75], [0.04, 1.82, -1.05], [0, 1.72, -3.2], 46, [0, 1.85, -3.2], 0.003), [], { frame: [0, 1.86, -3.27, 1.15], stars: [0, 1.86, -3.1, 71.7, 1.6] }),
+  // "he had ever spent."
+  S(72.02, 'home', 'pull', mv([0.16, 1.55, 1.1], [-0.02, 1.5, 0.7], [0, 1.3, -2.1], 46, [0, 1.25, -2.1]), [P('himWork', -0.44, (tl, t) => ({ expr: 'laugh', gaze: 0.5, arms: 'up', bob: true }), -2.3), P('herWork', 0.44, (tl, t) => ({ expr: 'laugh', gaze: -0.5, arms: 'clap', bob: true }), -2.3)], { frame: [0, 1.95, -3.27, 0.9], conf: 72.1 }),
+  // "Imagine quitting your job over a treasure"
+  S(73.42, 'house', 'whip 1', mv([-0.2, 1.4, 0.9], [0.04, 1.32, 0.35], [0, 1.1, -2.0], 45, [0, 1.1, -2.0]), [P('jerk', 0, (tl, t) => ({ expr: t < 74.45 ? 'smug' : 'confused', gaze: 0, gazeY: t < 74.45 ? 0 : 1, arms: 'hold' }), ZT)], { manF: 1, box: [0, 0.62, -1.82, 0.95, { lid: 1.5 }], turn: [74.3, 75.1], glint: [0, 0.9, -1.7, 0.34], glintEnd: 74.4 }),
+  // "that wasn't even real."
+  S(75.0, 'house', 'push', on(0, ZT, HA - 0.03, 2.2, 1.7, 0.05, 42), [P('jerk', 0, (tl, t) => ({ expr: t < 75.35 ? 'full0' : 'scream', gaze: 0, gazeY: 1, arms: 'hold' }), ZT)], { manF: 1, box: [0, 0.62, -1.82, 0.95, { tin: 1, lid: 1.5 }], turn: [74.3, 75.1], fall: [74.6, 0, 0.86, -1.62] }),
 ];
-export const total = 48.8;
+export const total = 76.2;
 for (const s of SHOTS) { const front = s.cast.filter((c) => typeof c[1] === 'number' && typeof c[2] === 'number'); if (s.cam.on || s.cast.length > 3 || front.length < 2 || s.cast.length !== front.length) continue; const zf = Math.max(...front.map((c) => c[2])), xs = front.filter((c) => zf - c[2] < 0.12 || (zf - c[2] < 0.22 && c[0].startsWith('hub'))).map((c) => c[1]); if (xs.length < 2) continue;
   const x0 = Math.min(...xs), x1 = Math.max(...xs), D = (x1 - x0 + 0.58) / (2 * Math.tan(s.cam.fov * Math.PI / 360) * W / H), near = Math.min(s.cam.a.z, s.cam.b.z) - zf, add = D - near; if (add > 0) { s.cam.a.z += add; s.cam.b.z += add; } const dx = (x0 + x1) / 2 - s.cam.look.x; s.cam.look.x += dx; s.cam.a.x += dx; s.cam.b.x += dx; }
 SHOTS.forEach((s, i) => { s.t0 = s.at; s.dur = (SHOTS[i + 1]?.at ?? total) - s.at; s.mood ??= 'day'; });
@@ -148,35 +173,40 @@ const moodAt = (s, t) => R(s.mood, t - s.t0, t);
 function dress(s, t) {
   for (const k in SETS) SETS[k].g.visible = k === s.set;
   for (const k in DYN) DYN[k].visible = false;
-  disL.forEach((l) => { l.intensity = 0; });
-  if (s.set === 'shop') {
-    const fast = s.fast ?? 0.6; belt(t, 0.45 + 0.35 * fast); gears.forEach((g) => { g.rotation.z = g.userData.v * t * (1.2 + 1.6 * fast) + (s.scr === 'worry' ? 0.12 * Math.sin(t * 40) : 0); });
-    if (s.access) screen('access', seg(t, s.access[0], s.access[1]), t >= s.access[2] ? Math.max(0.03, seg(t, s.access[2], s.access[2] + 0.12)) : 0);
-    else if (s.pwd) screen('pwd', seg(t, s.pwd[0], s.pwd[1]), seg(t, s.pwd[2], s.pwd[2] + 0.16));
-    else screen(s.scr, s.scr === 'alarm' ? (Math.sin(t * 16) > 0 ? 1 : 0) : 0);
-    const red = s.scr === 'alarm' || s.alarm, b = 0.5 + 0.5 * Math.sin(t * 16); lampM.forEach((m, i) => { const on = Math.sin(t * 6 - i * 1.1) > -0.2; if (red) m.color.setRGB(on ? 2 : 0.5, 0.1, 0.08); else if (s.scr === 'worry' || s.scr === 'sad') m.color.setRGB(on ? 1.7 : 0.4, on ? 1.1 : 0.25, 0.1); else m.color.setRGB(0.1, on ? 1.5 : 0.4, 0.3); });
-    beacon.material.color.setRGB(red ? 0.6 + 2 * b : 0.35, 0.06, 0.06); if (red) { disL[0].color.set(0xff3020); disL[0].intensity = 1.0 + 3.2 * b; disL[0].position.set(0.6, 2.4, -1.9); }
-  }
-  winM.forEach((m) => { m.material.map = winT[s.full ? 1 : 0]; }); doorIn.visible = !!s.full;
-  if (s.lock !== undefined) { const k = s.lock < 0 ? 1 : smooth(seg(t, s.lock - 0.1, s.lock)), j = s.lock > 0 ? spring(t, s.lock, 9, 10) : 0; padlock(k, 0, (s.full ? 0.98 : 1.14) + 0.03 * j, -2.96, s.full ? 0.9 : 1.25); lockG.rotation.z = 0.12 * j; }
-  if (s.board) s.board(t);
-  if (s.hoard) { const [x, y, z, k] = s.hoard; show('hoard', x, y, z, k); }
-  if (s.cal) { const [a, d, n] = s.cal, i = flip(t, a, d, n), q = clamp((t - a - i * d) / 0.14); drawCal(i); show('cal', 0, 1.17, -1.95, 1); calG.rotation.x = -0.14 * (1 - q); calG.position.y = 1.17 + 0.02 * Math.sin(q * Math.PI); }
-  if (s.inv) show('inv', s.inv[0], s.inv[1] + 0.02 * Math.sin(t * 5), s.inv[2], 1, -0.12, 0.08 * Math.sin(t * 4) - 0.06);
-  if (s.lap) show('lap', ...s.lap, 1);
-  if (s.mugs) { const [x, y, z, a] = s.mugs; show('mugs', x, y, z, 1); DYN.mugs.children.forEach((m, i) => { const k = seg(t, a + i * 0.26, a + i * 0.26 + 0.18); m.visible = k > 0; m.scale.setScalar(Math.max(0.01, backOut(k))); }); }
-  { const k = s.clock ? easeInOut(seg(t, s.clock[0], s.clock[1])) : 0.3, m = 7 * k; hMin.rotation.z = -m * Math.PI * 2; hHour.rotation.z = -(8 + m) / 12 * Math.PI * 2; }
-  for (const n of ['hired', 'running']) if (s[n]) { const [x, y, z, a] = s[n], k = pop(t, a, 0.26); if (t >= a) show(n, x, y + 0.012 * Math.sin(t * 3), z, Math.max(0.01, k), 0.06 * Math.sin(t * 2), -0.05); }
-  if (s.bin) { const [x, y, z, a] = s.bin, j = spring(t, a, 9, 12); show('bin', x, y, z, 1); DYN.bin.scale.set(1.35 * (1 + 0.06 * j), 1.2 * (1 - 0.1 * j), 1.1); }
-  if (s.files) { const [x, y, z, a] = s.files; show('files', x, y, z, 1); DYN.files.children.forEach((m, i) => { const q = clamp((t - a - i * 0.075) / 0.2); m.visible = q > 0; m.position.y = 0.02 + i * 0.043 + 0.7 * (1 - q) ** 2; }); }
-  { const k = s.stamp; cfM.material.map = cfT[k !== undefined ? (t >= k ? 1 : 0) : (t > 39.4 ? 1 : 0)]; if (k !== undefined) { const h = t < k ? 0.34 * (1 - easeOut(seg(t, k - 0.32, k)) ** 3) : 0.55 * smooth(seg(t, k + 0.1, k + 0.4)); show('stamp', CF.x, CF.y + 0.003 + h, CF.z + 0.065 - 0.06 * smooth(seg(t, k + 0.1, k + 0.4)), 1.0, 0.16); } }
-  if (s.set === 'map') mapNodes(t, s.nodes);
-  floodD.vis(false); mound.visible = false; if (s.flood) flood(t, ...s.flood);
-  cashRain.forEach((m, i) => { const q = s.rain !== undefined ? t - s.rain - 0.5 * hash(i * 3) : -1; m.visible = q > 0; if (q <= 0) return; const p = (q * (0.5 + 0.25 * hash(i)) + 0.0) % 1.15; m.position.set((hash(i * 7) - 0.5) * 2.4 + 0.08 * Math.sin(q * 5 + i), 2.75 - p * 2.3, -2.95 + 1.35 * hash(i * 11)); m.rotation.set(q * 4 + i, q * 3 + i * 2, i); });
-  confetti.forEach((m) => { m.visible = false; });
-  stars.forEach((m, i) => { const st = s.stars, q = st ? t - st[3] - 0.03 * (i % 4) : -1; m.visible = q > 0 && q < 0.7; if (!m.visible) return; const a = i / 14 * 6.283 + 0.3, r = 0.28 + 0.34 * easeOut(clamp(q / 0.6)); m.position.set(st[0] + Math.cos(a) * r, st[1] + Math.sin(a) * r * 1.05, st[2]); m.scale.setScalar(Math.max(0.01, Math.sin(Math.PI * clamp(q / 0.7)) * (0.6 + 0.6 * hash(i)))); m.rotation.z = q * 3 + i; });
-  puffs.forEach((m, i) => { m.visible = false; if (s.steam) { const k = (t * 1.3 + i / 12) % 1, sd = i % 2 ? 1 : -1; m.visible = true; m.position.set(s.steam[0] + sd * (0.2 + 0.4 * k), s.steam[1] - 0.12 + 0.3 * k, s.steam[2]); m.scale.setScalar(0.25 + 0.7 * k); m.material.opacity = 0.8 * (1 - k); } });
+  disL.forEach((l) => { l.intensity = 0; }); chunkM.visible = false; rainC.visible = false; flakes.forEach((m) => { m.visible = false; });
+  if (s.set === 'site') setTex(siteWall, wallTex[s.man !== undefined && t >= s.man ? 2 : s.hole ? 1 : 0]);
+  if (s.set === 'cav') { cavWall.material.map = cvT[s.wall && t < s.wall ? 0 : 1]; }
+  if (s.set === 'lotto') lotto(t);
+  if (s.set === 'house') { const k = s.old ? 0 : s.reno ? seg(t, s.reno, s.reno + 0.42) : 1; oldH.visible = k < 0.55; newH.visible = k > 0; newH.scale.y = Math.max(0.001, backOut(k, 1.1)); setTex(facade, facT[s.manF ? 1 : 0]); exDoor.visible = !s.manF; if (s.van) show('van', s.van[0], 0, s.van[1], 0.95); }
+  if (s.set === 'home') planBoard(s.plan ? seg(t, s.plan[0], s.plan[1]) : t > 42 ? 1 : 0);
+  hoBoard(s.set === 'home' && !s.frame);
+  if (s.box) { const [x, y, z, k, o] = s.box, q = { ...o }; if (s.open) q.lid = (s.openTo ?? 1) * easeInOut(seg(t, s.open[0], s.open[1])); if (s.turn) q.tin = smooth(seg(t, ...s.turn)); if (s.shut) q.lid = 1 - easeInOut(seg(t, s.shut - 0.22, s.shut)); gbox(t, x, y + (s.shut ? 0.03 * spring(t, s.shut, 7, 12) : 0), z, k, q); }
+  if (s.boxIn) { const k = easeOut(seg(t, s.boxIn, s.boxIn + 0.5)); gbox(t, 0, 0.75 + 0.1 * Math.sin(Math.PI * k), lerp(-1.98, -1.42, k), 0.84, { lid: 0, ry: 0.5 * (1 - k) }); }
+  if (s.tinbox) gbox(t, -0.2, 0.76, -1.95, 0.8, { tin: smooth(seg(t, 60.8, 61.7)), ry: 0.2 });
+  if (s.rain) coinRain(t, s.rain); if (s.burst) coinBurst(t, s.burst); if (s.chunks) chunks(t, s.chunks);
+  if (s.big) { const [x, y, z, k, a, b] = s.big; bigCoin(t, x, y, z, k, a, b, 0.22 * Math.sin(t * 2.1) - 5 * (1 - easeOut(seg(t, s.t0 - 0.1, s.t0 + 0.55))) ** 2 * 0.5); }
+  if (s.fall) { const [a, x, y, z] = s.fall; flakes.forEach((m, i) => { const q = t - a - hash(i) * 1.1; m.visible = q > 0 && q < 1.0; m.position.set(x + (hash(i * 3) - 0.5) * 0.5, y + 0.15 * q - 1.3 * q * q, z + 0.15 * hash(i * 7)); m.rotation.set(q * 9 + i, q * 7, i); }); }
+  if (s.gold) { const [x, y, z, k] = s.gold, o = s.open ? seg(t, s.open[0], s.open[1]) : 1; disL[0].color.set(0xffb030); disL[0].intensity = k * o * (1 + 0.12 * Math.sin(t * 13)); disL[0].position.set(x, y, z); }
+  if (s.red) { disL[0].color.set(0xff2a18); disL[0].intensity = 5; disL[0].position.set(-0.9, 1.2, -1.3); disL[1].color.set(0xff5a20); disL[1].intensity = 3; disL[1].position.set(0.9, 0.7, -1.4); }
+  if (s.glowP) { const x = R(s.cast[0][1], t - s.t0, t); disL[1].color.set(0x7ad0ff); disL[1].intensity = 0.45; disL[1].position.set(x, 0.8, -1.35); }
+  if (s.phone) { const [x, y, z, k, a, l, zz] = s.phone, tl = t - s.t0; show('phone', x, y + 0.01 * Math.sin(t * 3), z, k, 0.06 * Math.sin(t * 1.7), 0.02 * Math.sin(t * 2.3)); phoneApp(easeInOut(seg(t, a - 0.2, zz)) * 1.7 , seg(t, l, l + 0.28), seg(t, zz, zz + 0.25)); void tl; }
+  ppG.sheet.material.color.setScalar(s.set === 'bench' ? 0.72 : 1);
+  if (s.pap) { const [m, x, y, z, k, a, b, e] = s.pap, q = a < 0 ? 1 : easeOut(seg(t, a - 0.16, a + 0.02)); if (t >= (a < 0 ? 0 : a - 0.16)) { paper(m === 'back' ? 'fire' : m, e ? seg(t, b, e) : b ? seg(t, b, b + 0.12) : 0); const j = a < 0 ? 0 : spring(t, a + 0.02, 6, 9); show('paper', x, y + (m === 'quit' ? 0.5 : -0.55) * (1 - q), z + (m === 'quit' ? 0.35 * (1 - q) : 0), k, m === 'back' ? 0 : 0.05 * Math.sin(t * 2), -0.05 + 0.08 * j + 0.3 * (1 - q)); if (m === 'quit') DYN.paper.rotation.x = -0.25; } }
+  if (s.lapB) show('lapBack', ...s.lapB, s.lapK, -0.25); if (s.lap) { show('lap', ...s.lap, 1); shopPage(seg(t, s.shop[0], s.shop[1]), seg(t, s.shop[2], s.shop[2] + 0.1)); }
+  if (s.loot) { const [x, y, z, k, a, b] = s.loot, p = pop(t, a, 0.26), q = pop(t, b, 0.26); if (t >= a) show('loot', x, y + 0.25 * (1 - easeOut(seg(t, a, a + 0.2))), z, k * Math.max(0.01, p)); if (t >= b) show('gems', x, y + 0.25 * (1 - easeOut(seg(t, b, b + 0.2))), z + 0.04, k * Math.max(0.01, q)); disL[0].color.set(0xffd070); disL[0].intensity = 1.1 * seg(t, a, a + 0.2); disL[0].position.set(0, 1.1, -1.1); }
+  if (s.hammer) { const a = s.hammer[0], w = easeInOut(seg(t, a - 0.55, a - 0.2)), h = seg(t, a - 0.12, a) ** 2; show('hammer', 0.16 + 0.05 * h, 0.95 - 0.02 * h, -2.25 - 0.2 * h, 1.1, 0, -0.1 + 0.5 * w - 0.75 * h); DYN.hammer.rotation.x = -0.75 * h; }
+  if (s.bulb) { const [x, y, z, a] = s.bulb; if (t >= a) { show('bulb', x, y + 0.015 * Math.sin(t * 4), z, Math.max(0.01, pop(t, a, 0.26)) * 0.8, 0, 0.06 * Math.sin(t * 5)); disL[0].color.set(0xffe08a); disL[0].intensity = 0.5; disL[0].position.set(x, y, z + 0.35); } }
+  if (s.ticket) show('ticket', s.ticket[0], s.ticket[1] + 0.05 * Math.sin(t * 7), s.ticket[2], 1.15, 0, 0.12 * Math.sin(t * 9));
+  if (s.frame) show('frame', ...s.frame);
+  if (s.big3) { const [n, x, y, z, a, b] = s.big3, at = b && t >= b ? b : a; if (t >= at) show(R(n, t, t), x, y + 0.012 * Math.sin(t * 5), z, Math.max(0.01, pop(t, at, 0.28)), 0.07 * Math.sin(t * 3), -0.05); }
+  if (s.say) { const [n, x, y, z, a, b] = s.say, at = b && t >= b - 0.1 ? b - 0.1 : a; if (t >= at) show(R(n, t, t), x, y + 0.012 * Math.sin(t * 4), z, Math.max(0.01, pop(t, at, 0.24)), 0, -0.04 + 0.03 * Math.sin(t * 6)); }
+  cashRain.forEach((m, i) => { const q = s.cash !== undefined ? t - s.cash + 0.4 - 0.5 * hash(i * 3) : -1; m.visible = q > 0; if (q <= 0) return; const p = (q * (0.5 + 0.25 * hash(i)) + 0.0) % 1.15; m.position.set((hash(i * 7) - 0.5) * 2.4 + 0.08 * Math.sin(q * 5 + i), 2.75 - p * 2.3, -2.6 + 1.2 * hash(i * 11)); m.rotation.set(q * 4 + i, q * 3 + i * 2, i); });
+  confetti.forEach((m, i) => { const q = s.conf !== undefined ? t - s.conf - 0.12 * hash(i) : -1; m.visible = q > 0; if (q <= 0) return; const sd = i % 2 ? 1 : -1, v = 0.5 + 0.9 * hash(i * 3); m.position.set(sd * 1.0 - sd * v * Math.min(q, 1.2) * 1.1 + 0.05 * Math.sin(q * 8 + i), 1.0 + (2.6 + hash(i * 5)) * q * Math.exp(-q * 1.1) - 0.35 * q * q, -2.2 + 0.9 * hash(i * 7)); m.rotation.set(q * 7 + i, q * 5, i); m.scale.setScalar(1.2); });
+  stars.forEach((m, i) => { m.visible = false; if (s.stars && t > s.stars[3]) { const st = s.stars, q = t - st[3] - 0.03 * (i % 4), w = st[4] ?? 1; if (q > 0 && q < 0.7) { m.visible = true; const a = i / 14 * 6.283 + 0.3, r = (0.28 + 0.34 * easeOut(clamp(q / 0.6))) * w; m.position.set(st[0] + Math.cos(a) * r, st[1] + Math.sin(a) * r * 1.05, st[2]); m.scale.setScalar(Math.max(0.01, Math.sin(Math.PI * clamp(q / 0.7)) * (0.6 + 0.6 * hash(i)) * (0.7 + 0.4 * w))); m.rotation.z = q * 3 + i; } }
+    else if (s.glint && (!s.glintEnd || t < s.glintEnd) && (!s.open || t > s.open[0] + 0.1)) { const [x, y, z, w] = s.glint, c = t * 1.5 + i / 14 * 3, n = Math.floor(c), f = c - n, k = Math.sin(Math.PI * clamp(f / 0.45)); if (f < 0.45) { m.visible = true; m.position.set(x + (hash(n * 7 + i * 3) - 0.5) * 2 * w, y + (hash(n * 5 + i) - 0.4) * 0.34, z + 0.1 * hash(i)); m.scale.setScalar(Math.max(0.01, k * (0.5 + 0.7 * hash(n + i)) * (s.glint[4] ?? 1))); m.rotation.z = f * 1.5; } } });
+  puffs.forEach((m, i) => { m.visible = false; if (s.steam) { const q = t - s.steam[3] - 0.02 * i, sd = i % 2 ? 1 : -1, life = 1.6 + hash(i); if (q > 0 && q < life) { const k = q / life, a = i / 12 * 6.283; m.visible = true; m.position.set(s.steam[0] + Math.cos(a) * (0.25 + 0.75 * easeOut(k)), s.steam[1] + Math.sin(a) * (0.35 + 0.5 * easeOut(k)), s.steam[2] + 0.3 * k); m.scale.setScalar(0.7 + 2.0 * k); m.material.opacity = 0.6 * (1 - k); } void sd; } });
 }
+const hoBoard = (v) => { bdG.visible = v; };
 
 // ---------- pose the world ----------
 const camera = new THREE.PerspectiveCamera(40, W / H, 0.01, 40);
@@ -208,7 +238,7 @@ function shoot(t, s, u, k, n) {
   eye.copy(c.a).lerp(c.b, p); lookV.copy(c.look); if (c.lookB) lookV.lerp(c.lookB, p);
   const near = eye.distanceTo(c.focus) < 1.0 ? 0.25 : 1; eye.x += 0.004 * Math.sin(t * 1.3) * near; eye.y += 0.003 * Math.sin(t * 1.7 + 1) * near;
   if (s.shakeS) { const e = 0.012 * s.shakeS; eye.x += e * Math.sin(t * 47); eye.y += e * Math.sin(t * 61 + 1); lookV.y += e * 0.7 * Math.sin(t * 53 + 2); }
-  if (s.stamp !== undefined) { const e = 0.02 * spring(t, s.stamp, 9, 11); eye.y += e; lookV.y += e; }
+  if (s.bang !== undefined) { const e = 0.024 * spring(t, s.bang, 9, 10); eye.y += e; lookV.y += e; }
   const tr = transAt(s, t); camera.fov = c.fov * tr.fov;
   if (tr.push) { const fw = lookV.clone().sub(eye).normalize(); eye.addScaledVector(fw, tr.push); lookV.addScaledVector(fw, tr.push); }
   camera.position.copy(eye); camera.up.set(0, 1, 0); camera.lookAt(lookV); if (tr.yaw) camera.rotateY(-tr.yaw);
@@ -224,13 +254,13 @@ function shoot(t, s, u, k, n) {
 function jitterKey(s, k, n) { const j = n > 1 ? 0.3 : 0; key.position.set(keyP.x + (halton(k + 1, 11) - 0.5) * j, keyP.y, keyP.z + (halton(k + 1, 13) - 0.5) * j); }
 
 // ---------- captions: 1-3 words at a time from the real word timings, each word pops in as it is spoken ----------
-const KEYWORDS = new Set('client locked system months building thought fortune hired maintain business countless hours everything worked fixing problems running settle suddenly difficult questioning delaying payments acting needed removed access believed passwords choice walk understand depended built argument records completed outstanding dispute proper channels damage paying bigger problem handled differently'.split(' '));
+const KEYWORDS = new Set('fortune hidden excited quit immediately problem fake original construction renovated rule simple money valuables keep nightmare fun clothes accent further private instagram pictures boss trouble unfortunately known years fired idea joked won lottery believe moment arrived gold $40 metal box wall discovered opened rich insulted loser spot shouted anymore know completely left better planning fire constantly late best imagine treasure real'.split(' '));
 const CHUNKS = [];
 { let cur = [];
   for (const w of WORDS) { cur.push(w); if (cur.length >= 3 || /[.,!?:…]$/.test(w[0])) { CHUNKS.push(cur); cur = []; } }
   if (cur.length) CHUNKS.push(cur);
   CHUNKS.forEach((c, i) => { c.start = c[0][1] - 0.05; c.end = Math.min((CHUNKS[i + 1]?.[0][1] ?? 99) - 0.03, c.at(-1)[2] + 0.6); let hit = false;
-    c.forEach((w) => { const k = w[0].toLowerCase().replace(/[^a-z0-9*'-]/g, ''); w.hi = w[3] === 'b' || (!hit && KEYWORDS.has(k)); if (w.hi) hit = true; }); });
+    c.forEach((w) => { const k = w[0].toLowerCase().replace(/[^a-z0-9*'$-]/g, ''); w.hi = w[3] === 'b' || (!hit && KEYWORDS.has(k)); if (w.hi) hit = true; }); });
 }
 const capCanvas = Object.assign(document.createElement('canvas'), { width: W, height: H }), cg = capCanvas.getContext('2d');
 const capTex = new THREE.CanvasTexture(capCanvas); capTex.colorSpace = THREE.NoColorSpace;

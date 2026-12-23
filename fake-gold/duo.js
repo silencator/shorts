@@ -21,6 +21,7 @@ export const DUO = {
   herGown: { ...HER, fit: 'dress', sparkle: true, col: '#1f7a63', colD: '#125443' },
   herSuit: { ...HER, fit: 'suit', col: '#4b2f8a', colD: '#331d63', pants: '#4b2f8a', tie: null },
   herWed: { ...HER, fit: 'bride', col: '#fbf7f0', colD: '#cfc9da', shoe: '#fbf7f0' },
+  herWork: { ...HER, fit: 'plaid', bib: true, bibD: '#56299e', col: '#2fb3a3', colD: '#1b736a', pants: '#7a45cf' },      // the crew mate: purple dungarees over a teal plaid shirt
   herPj: { ...HER, fit: 'pj', col: '#f7a9c4', colD: '#d9809f', pants: '#f7a9c4', shoe: '#fff4e2' },
 };
 // ---------- helpers ----------
@@ -75,7 +76,7 @@ function topBody(c, s, p) {      // hoodie, knit, plaid shirt, pyjamas, suit: on
     for (const d of [-1, 1]) { P(c, `M ${X + d * 24} ${T + 66} L ${X + d * 28} ${T + 126}`, null, 13); P(c, `M ${X + d * 24} ${T + 66} L ${X + d * 28} ${T + 126}`, null, 6, '#fff4e2'); } }
   if (f === 'knit') P(c, `M ${X - 50} ${T - 6} Q ${X} ${T + 16} ${X + 50} ${T - 6} L ${X + 46} ${T + 26} Q ${X} ${T + 50} ${X - 46} ${T + 26} Z`, s.colD, 8);
   if (f === 'plaid' || f === 'pj') { P(c, `M ${X} ${T + 40} V ${H + 4}`, null, 6); for (let i = 0; i < 4; i++) circ(c, X + 11, T + 84 + i * 56, 6, '#fff', 4); P(c, `M ${X - 34} ${T} L ${X} ${T + 46} L ${X + 34} ${T} Z`, s.skin, 7); for (const d of [-1, 1]) P(c, `M ${X + d * 34} ${T - 8} L ${X + d * 62} ${T + 6} L ${X + d * 44} ${T + 52} L ${X} ${T + 44} Z`, f === 'pj' ? '#fff' : s.col, 7); }
-  if (s.bib) { for (const d of [-1, 1]) P(c, `M ${X + d * 66} ${T - 2} L ${X + d * 92} ${T + 10} L ${X + d * 72} ${T + 130} L ${X + d * 48} ${T + 130} Z`, s.pants, 7); P(c, `M ${X - 74} ${T + 118} L ${X + 74} ${T + 118} L ${X + 82} ${T + 220} L ${X + 112} ${T + 262} L ${X + 114} ${H + 6} L ${X - 114} ${H + 6} L ${X - 112} ${T + 262} L ${X - 82} ${T + 220} Z`, s.pants, 8); P(c, `M ${X - 38} ${T + 158} H ${X + 38} V ${T + 214} L ${X} ${T + 232} L ${X - 38} ${T + 214} Z`, '#2f4f84', 6); P(c, `M ${X + 14} ${T + 176} V ${T + 128}`, null, 13, '#d9dde6'); for (const d of [-1, 1]) circ(c, X + d * 58, T + 134, 9, '#ffc91f', 5); }
+  if (s.bib) { for (const d of [-1, 1]) P(c, `M ${X + d * 66} ${T - 2} L ${X + d * 92} ${T + 10} L ${X + d * 72} ${T + 130} L ${X + d * 48} ${T + 130} Z`, s.pants, 7); P(c, `M ${X - 74} ${T + 118} L ${X + 74} ${T + 118} L ${X + 82} ${T + 220} L ${X + 112} ${T + 262} L ${X + 114} ${H + 6} L ${X - 114} ${H + 6} L ${X - 112} ${T + 262} L ${X - 82} ${T + 220} Z`, s.pants, 8); P(c, `M ${X - 38} ${T + 158} H ${X + 38} V ${T + 214} L ${X} ${T + 232} L ${X - 38} ${T + 214} Z`, s.bibD ?? '#2f4f84', 6); P(c, `M ${X + 14} ${T + 176} V ${T + 128}`, null, 13, '#d9dde6'); for (const d of [-1, 1]) circ(c, X + d * 58, T + 134, 9, '#ffc91f', 5); }
   if (f === 'suit') { P(c, `M ${X - 46} ${T} L ${X + 46} ${T} L ${X} ${T + 176} Z`, '#fdfaf4', 7); P(c, `M ${X} ${T + 176} V ${H + 6}`, null, 7); circ(c, X + 15, T + 224, 7, INK, 0);
     if (s.bow) { for (const d of [-1, 1]) P(c, `M ${X} ${T + 26} L ${X + d * 36} ${T + 6} L ${X + d * 36} ${T + 46} Z`, s.tie, 6); circ(c, X, T + 26, 9, s.tie, 5); }
     else if (s.tie) P(c, `M ${X - 14} ${T + 6} L ${X + 14} ${T + 6} L ${X + 8} ${T + 32} L ${X + 19} ${T + 132} L ${X} ${T + 158} L ${X - 19} ${T + 132} L ${X - 8} ${T + 32} Z`, s.tie, 6);
