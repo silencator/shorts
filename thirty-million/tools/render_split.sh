@@ -1,6 +1,6 @@
 #!/bin/bash
-# Render one missing chunk on all 4 CPUs: tools/render_split.sh <chunk 0-7>   (four pieces, joined without re-encoding)
-cd "$(dirname "$0")/.."; k=$1; d=out/chunks; F=366; edges=(0 92 184 275 366)
+# Render one missing chunk on all 4 CPUs: tools/render_split.sh <chunk 0-11>   (four pieces, joined without re-encoding)
+cd "$(dirname "$0")/.."; k=$1; d=out/chunks; F=399; edges=(0 100 200 300 399)
 for j in 0 1 2 3; do
   a=$(python3 -c "print(($k*$F+${edges[j]})/60)"); b=$(python3 -c "print(($k*$F+${edges[j+1]})/60)")
   (node render.mjs --video --from=$a --to=$b --fps=60 --n=4 --msaa=0 --crf=10 --out=$d/part$k$j.mp4 > logs/p$k$j.log 2>&1 && touch $d/ok$k$j) &

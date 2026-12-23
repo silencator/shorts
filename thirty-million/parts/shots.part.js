@@ -1,95 +1,132 @@
 // ---------- shots: the real timeline, cut to the voice (audio/words.json) ----------
 // Each shot starts at `at` (seconds) and runs until the next one. Any cast value (x, z, pose, y) may be a function (tl, t) => value.
+// p: props in the shot, { name: [x, y, z, scale, ry, rz] } or a function (t, tl) => that array. fx(t, tl): canvases and moving parts.
 const RAW = (await (await fetch('./audio/words.json')).json())['audio/voice.wav'];
 const WORDS = RAW.map((w) => [w[0], w[1], w[2], 'n']);
 const pop = (t, at, d = 0.22) => backOut(seg(t, at, at + d));
-const HA = 1.18, Z0 = -1.95;      // head height, and the line most people stand on
-const P = (id, x, ps, z = Z0, y = 0) => [id, x, z, ps, y];
-const on = (x, z, head, da, db, dx = 0.12, fov = 34, dy = 0.04) => ({ a: V(x - dx * 1.6, head + dy, z + da), b: V(x + dx * 0.7, head + dy * 0.4, z + db), look: V(x, head - 0.09, z), fov, focus: V(x, head, z), ap: 0.01, on: true });
+const P = (id, x, ps, z = ZT, y = 0) => [id, x, z, ps, y];
+const on = (x, z, head, da, db, dx = 0.12, fov = 36, dy = 0.04) => ({ a: V(x - dx * 1.6, head + dy, z + da), b: V(x + dx * 0.7, head + dy * 0.4, z + db), look: V(x, head - 0.12, z), fov, focus: V(x, head, z), ap: 0.01, on: true });
 const mv = (a, b, look, fov, focus, ap = 0.006, lookB) => ({ a: V(...a), b: V(...b), look: V(...look), lookB: lookB && V(...lookB), fov, focus: V(...(focus || look)), ap });
 const S = (at, set, tr, cam, cast, o = {}) => ({ at, set, tr: tr && tr.split(' ').map((v) => (/^-?\d/.test(v) ? +v : v)), cam, cast, ...o });
 const flip = (t, a, step, n) => Math.min(n - 1, Math.max(0, Math.floor((t - a) / step)));
-const HD = 1.36, ZS = -1.5, ZT = -2.1;      // the duo's head centre; the line people stand on in the shop; on the street
-const queue = (f) => [P('c1', 0.52, f(0), -2.62), P('c2', 0.94, f(1), -2.35), P('c3', -0.7, f(2), -2.5)];
+const HD = 1.34, HA = 1.28, HM = 1.17, ZT = -2.2, ZS = -1.9;      // head centres (him/her, dad, mum); the line behind the table; the line people stand on
+const PW = [0, 2.42, -3.33, 1], TK = [0.05, 0.75, -1.5, 1];       // where the portrait hangs; where the turkey stands
+const slam = (x, y, z, at, s = 1, ry = 0) => (t) => [x, y + 0.012 * Math.sin(t * 2.4), z, t < at ? 0 : s * Math.max(0.01, pop(t, at, 0.26)), ry + 0.05 * Math.sin(t * 1.7), -0.03];
+const docAt = [0, 1.46, -1.6, 1], docCam = (d = 0.03) => mv([-0.12, 1.5, 1.02], [d, 1.42, 0.68], [0, 1.3, -1.6], 47, [0, 1.46, -1.6], 0.003);
+const FALL = 46.22;      // he drops out of the portrait
 
 const SHOTS = [
   // ================= HOOK
-  // "My client locked me out"
-  S(0, 'street', null, mv([-0.12, 1.34, 0.55], [0.03, 1.26, 0.12], [0, 1.12, ZT], 44, [0, 1.2, ZT]), [P('himWork', -0.6, (tl, t) => ({ expr: t < 0.55 ? 'shock' : 'scream', gaze: 1, arms: t < 0.55 ? 'give' : 'cheeks' }), ZT), P('boss', 0.6, (tl, t) => ({ expr: 'smug', gaze: -1, arms: 'hips' }), ZT)], { lock: 0.5 }),
-  // "of the entire system"  - straight through the door
-  S(0.94, 'shop', 'push', mv([-0.2, 1.6, 1.2], [0.06, 1.6, 0.5], [0.04, 1.62, -2.7], 50, [0, 1.5, -2.6]), [], { scr: 'happy' }),
-  // "I had spent months building,"
-  S(2.12, 'work', 'pull', mv([-0.18, 1.62, 1.6], [0.04, 1.62, 1.0], [0, 1.5, -2.6], 47, [0, 1.6, -2.6]), [P('himWork', -0.44, (tl, t) => ({ expr: 'grin', gaze: 1, arms: 'point', bob: true }), -2.4)], { board: (t) => board('plan', seg(t, 2.1, 3.15)) }),
-  // "and he thought he had just"
-  S(3.42, 'office', 'whip 1', mv([-0.16, 1.4, 0.6], [0.04, 1.32, 0.1], [0, 1.16, -2.4], 45, [0, 1.2, -2.6]), [P('boss', 0, (tl, t) => ({ expr: 'sly', gaze: 0.6 * Math.sin(t * 3), arms: 'clap' }), -2.68)], { hoard: [0, 0.78, -1.98, 1.2] }),
-  // "saved himself a fortune."
-  S(4.24, 'office', 'push', on(0, -2.68, HA + 0.04, 2.5, 1.85, 0.05, 38), [P('boss', 0, (tl, t) => ({ expr: 'laugh', gaze: 0, arms: 'up', bob: true }), -2.68)], { hoard: [0, 0.78, -1.98, 1.2], rain: 4.3 }),
+  // "My father offered me and my mother"
+  S(0, 'study', null, mv([-0.12, 1.42, 1.7], [0.03, 1.36, 1.25], [0, 1.16, -2.1], 45, [0, 1.2, -2.0]), [P('dad', 0, { expr: 'neutral', gaze: 0.4, arms: 'give', talk: true }, -2.68), P('him', -0.6, (tl, t) => ({ expr: t < 0.7 ? 'neutral' : 'shock', gaze: 1, arms: 'down' }), -1.62), P('mum', 0.62, (tl, t) => ({ expr: t < 0.95 ? 'neutral' : 'shock', gaze: -1, arms: t < 0.95 ? 'down' : 'cheeks' }), -1.62)], { p: { hoard: (t) => [0, 0.78, -2.02 + 0.14 * easeOut(seg(t, 0.05, 0.6)), 1] } }),
+  // "$30 million"
+  S(1.28, 'study', 'zoom', mv([0.1, 1.5, 0.95], [-0.02, 1.46, 0.6], [0, 1.3, -2.1], 46, [0, 1.6, -1.9]), [P('dad', 0, { expr: 'smug', gaze: 0, arms: 'hips' }, -2.75)], { rain: 1.3, p: { hoard: [0, 0.78, -1.9, 1.25], n30: slam(0, 1.94, -1.75, 1.32, 0.88) } }),
+  // "to disappear from his life forever,"
+  S(2.5, 'dining', 'push', mv([-0.16, 2.3, 0.0], [0.05, 2.28, -0.4], [0, 2.14, -3.3], 47, [0, 2.4, -3.3], 0.004), [], { p: { port: PW, sci: (t) => { const u = seg(t, 2.6, 3.72); return [lerp(-0.36, -0.3, u) + 0.03 * Math.sin(t * 9), 2.92 - 0.98 * u, -3.2, 0.85, 0, 2.95 + 0.12 * Math.sin(t * 9)]; } }, fx: (t) => { snip(t, 13); drawPort(t < 3.76 ? 1 : 0, t < 3.86 ? 1 : 0, seg(t, 2.6, 3.7)); } }),
+  // "and the worst part is,"
+  S(4.3, 'dining', 'pull', on(0, ZT, HD, 2.3, 1.95, 0.08, 40, 0.03), [P('him', 0, (tl, t) => ({ expr: 'sad', gaze: t < 4.7 ? -0.5 : 0, arms: 'down', talk: true }))], { p: { port: PW }, fx: () => drawPort(1, 1), mood: 'night' }),
+  // "I thought we had a perfect family."
+  S(5.32, 'dining', 'pull', mv([0.16, 1.66, 1.75], [-0.03, 1.62, 1.4], [0, 1.5, -2.3], 47, [0, 1.3, ZT]), [P('dad', 0, { expr: 'laugh', gaze: 0, arms: 'up', bob: true }, -2.42), P('him', -0.62, { expr: 'laugh', gaze: 1, arms: 'up', bob: true }), P('mum', 0.62, { expr: 'laugh', gaze: -1, arms: 'clap', bob: true })], { p: { port: PW, turkey: TK }, fx: () => drawPort(1, 1), snap: 6.05 }),
   // ================= BUILD
-  // "I had been hired to create"
-  S(5.7, 'shop', 'pull', mv([-0.2, 1.5, 1.35], [0.05, 1.46, 0.9], [0, 1.34, ZS], 46, [0, 1.2, ZS]), [P('himWork', -0.5, { expr: 'grin', gaze: 1, arms: 'give', bob: true }, ZS), P('boss', 0.52, { expr: 'laugh', gaze: -1, arms: 'clap', bob: true }, ZS)], { scr: 'happy', hired: [0, 1.98, -1.75, 6.2] }),
-  // "and maintain a system"  - hands on the gears
-  S(6.86, 'shop', 'push', mv([0.2, 1.3, 0.75], [0.08, 1.26, 0.25], [0.06, 1.2, -2.0], 46, [0, 1.15, -1.8]), [P('himWork', -0.28, (tl, t) => ({ expr: t < 7.5 ? 'happy' : 'grin', gaze: 1, arms: 'point', bob: true }), -1.72)], { scr: 'happy', fast: 1 }),
-  // "for his business."
-  S(7.86, 'street', 'pull', mv([-0.2, 1.75, 1.7], [0.04, 1.88, 2.15], [0, 1.86, -2.6], 50, [0, 1.5, -2.5]), [P('boss', 0, { expr: 'grin', gaze: 0, arms: 'up', bob: true }, -2.45), ...queue((i) => ({ expr: 'laugh', arms: ['up', 'clap', 'wave'][i], gaze: [-1, -1, 1][i], bob: true }))]),
-  // "I put in countless hours"  - the clock spins, the mugs pile up
-  S(8.64, 'work', 'whip -1', mv([1.15, 1.72, 1.15], [0.92, 1.7, 0.75], [0.92, 1.56, -2.4], 47, [0.7, 1.4, -2.3]), [P('himWork', 0.62, (tl, t) => ({ expr: t < 9.4 ? 'neutral' : 'tired', gaze: 0, gazeY: 1, arms: 'hold' }), -2.2)], { board: () => board('plan', 1), lap: [0.62, 0.74, -1.7], mugs: [0.18, 0.74, -1.6, 8.75], clock: [8.7, 10.2] }),
-  // "making sure everything worked properly,"  - along the belt
-  S(9.92, 'shop', 'push', mv([-0.3, 1.2, -0.35], [1.5, 1.3, 0.05], [0.05, 0.92, -2.12], 50, [0.8, 0.9, -2.12], 0.005, [1.6, 1.08, -2.12]), [P('himWork', (tl) => 0.75 + tl * 0.6, { expr: 'grin', gaze: -0.6, gazeY: 1, arms: 'read' }, -2.6)], { scr: 'happy', fast: 1 }),
-  // "fixing problems,"
-  S(11.64, 'shop', 'whip -1', mv([-0.3, 1.5, 1.15], [-0.06, 1.46, 0.75], [-0.02, 1.4, -2.4], 46, [0, 1.4, -2.4]), [P('himWork', -0.34, (tl, t) => ({ expr: 'full0', gaze: 1, arms: Math.sin(t * 22) > 0 ? 'point' : 'give', sweat: true }), -1.75)], { scr: 'worry', steam: [0.62, 2.2, -2.3], shakeS: 0.5, alarm: 1 }),
-  // "and keeping things running."
-  S(12.5, 'shop', 'push', mv([-0.1, 1.5, 1.75], [0.06, 1.46, 1.3], [0, 1.4, -1.7], 45, [0, 1.3, ZS]), [P('himWork', -0.36, (tl, t) => ({ expr: 'laugh', gaze: 0.4, arms: 'guns', bob: true }), ZS)], { scr: 'happy', fast: 1, running: [0.33, 1.2, -1.6, 12.98], stars: [0.36, 1.22, -1.7, 13.0] }),
-  // "But when it came time to settle things,"
-  S(13.46, 'office', 'pull', mv([-0.35, 1.48, 1.85], [-0.05, 1.42, 1.45], [-0.06, 1.2, -2.2], 46, [0, 1.2, -2.3]), [P('himWork', -0.5, (tl, t) => ({ expr: 'grin', gaze: 1, arms: 'give' }), -1.6), P('boss', 0.36, (tl, t) => ({ expr: t < 14.3 ? 'neutral' : 'full0', gaze: -1, arms: 'hold' }), -2.68)], { hoard: [0.55, 0.78, -2.05, 0.8], inv: [-0.09, 1.0, -1.56] }),
-  // "the client suddenly became difficult."  - big beat
-  S(15.2, 'office', 'zoom', on(0.3, -2.68, HA + 0.02, 1.95, 1.5, 0.05, 36, 0), [P('boss', 0.3, (tl, t) => ({ expr: t < 15.55 ? 'full0' : 'squint', gaze: -0.6, arms: t < 15.55 ? 'hold' : 'cross' }), -2.68)], { hoard: [0.55, 0.78, -2.05, 0.8] }),
-  // "He started questioning my work,"
-  S(16.82, 'shop', 'pull', mv([0.12, 1.46, 1.3], [-0.06, 1.42, 0.8], [0, 1.26, ZS], 45, [0, 1.2, ZS]), [P('boss', 0.5, (tl, t) => ({ expr: 'angry', gaze: -1, arms: Math.sin(t * 9) > -0.2 ? 'point' : 'hips', talk: true }), ZS), P('himWork', -0.5, (tl, t) => ({ expr: 'confused', gaze: 1, arms: 'shrug' }), ZS)], { scr: 'sad', qs: 17.2 }),
-  // "delaying payments,"  - pay day keeps moving
-  S(18.22, 'office', 'push', mv([-0.05, 1.3, 0.3], [0.03, 1.24, 0.02], [0, 1.17, -1.95], 47, [0, 1.17, -1.95], 0.004), [], { cal: [18.3, 0.24, 5] }),
-  // "and acting as though I was no longer needed."
-  S(19.24, 'street', 'pull', mv([0.2, 1.42, 1.5], [-0.03, 1.36, 1.1], [0, 1.14, ZT], 46, [0, 1.1, ZT]), [P('himWork', -0.4, (tl, t) => ({ expr: t < 20.2 ? 'full0' : 'sad', gaze: t < 20.2 ? 0 : 0.6, arms: 'down' }), -2.18, (tl) => 0.2 + 1.1 * Math.max(0, 1 - tl / 0.4) ** 2), P('boss', 0.55, (tl, t) => ({ expr: 'smug', gaze: t < 20.2 ? -1 : 0.4, arms: 'clap' }), ZT)], { bin: [-0.4, 0, -1.98, 19.66] }),
-  // "Eventually, he removed my access."
-  S(21.02, 'shop', 'push', mv([-0.12, 1.74, 0.1], [0.02, 1.69, -0.22], [0, 1.6, -2.48], 47, [0, 1.68, -2.48], 0.003), [], { access: [21.1, 22.0, 22.32] }),
-  // "He clearly believed that once he changed"
-  S(23.08, 'office', 'pull', mv([-0.2, 1.45, 0.45], [0.05, 1.36, 0.0], [0, 1.16, -2.3], 44, [0, 1.2, -2.6]), [P('boss', 0, (tl, t) => ({ expr: t < 23.9 ? 'smug' : 'sly', gaze: 0, gazeY: 1, arms: 'hold', bob: true }), -2.68)], { lap: [0, 0.78, -2.2], hoard: [0.62, 0.78, -2.05, 0.7] }),
-  // "the passwords,"
-  S(24.6, 'shop', 'push', mv([0.1, 1.74, 0.05], [-0.02, 1.69, -0.22], [0, 1.6, -2.48], 47, [0, 1.68, -2.48], 0.003), [], { pwd: [24.55, 25.0, 25.02] }),
-  // "I would have no choice but to walk away."
-  S(25.44, 'street', 'pull', mv([-0.35, 1.4, 1.2], [-0.95, 1.34, 0.85], [-0.3, 1.14, ZT], 46, [-0.6, 1.1, ZT], 0.006, [-1.0, 1.14, ZT]), [P('himWork', (tl) => -0.15 - tl * 0.55, { expr: 'sad', gaze: -1, walk: true, arms: 'down' }, ZT)], { lock: -1 }),
-  // "What he didn't seem to understand"
-  S(27.1, 'shop', 'whip 1', mv([0.2, 1.52, 1.5], [0.02, 1.5, 1.0], [0.04, 1.4, -1.9], 46, [0.1, 1.2, ZS]), [P('boss', 0.36, (tl, t) => ({ expr: t < 28.3 ? 'smug' : 'confused', gaze: t < 28.3 ? 0 : -1, arms: t < 28.3 ? 'cross' : 'eat' }), ZS)], { scr: 'worry', sparks: 1 }),
-  // "was how much of his business depended"
-  S(28.94, 'map', 'pull', mv([-0.22, 1.6, 0.35], [0.03, 1.56, 0.95], [0, 1.27, -2.6], 47, [0, 1.5, -2.5]), [], { nodes: [29.3, 29.5, 29.72, 29.92, 30.1, 30.28] }),
-  // "on the system I had built."
-  S(30.84, 'map', 'push', mv([0.16, 1.44, 0.85], [-0.02, 1.4, 0.45], [0, 1.24, -2.0], 47, [0, 1.3, -1.7]), [P('himWork', 0, (tl, t) => ({ expr: 'smug', gaze: 0, arms: 'cross' }), -1.9, -0.3)], { nodes: [0, 0, 0, 0, 0, 0] }),
-  // "I decided not to get into a pointless argument."
-  S(31.78, 'street', 'pull', mv([0.15, 1.42, 1.1], [-0.05, 1.36, 0.6], [0, 1.18, ZT], 45, [0, 1.2, ZT]), [P('boss', 0.52, (tl, t) => ({ expr: 'scream', gaze: -1, arms: t % 0.5 < 0.25 ? 'fists' : 'up', talk: true }), ZT), P('himWork', -0.52, (tl, t) => ({ expr: t < 33.0 ? 'bored' : 'smug', gaze: t < 33.0 ? 1 : -0.3, arms: t < 33.0 ? 'down' : 'wave' }), ZT)], { lock: -1, steam: [0.52, 1.4, ZT - 0.02] }),
+  // "I'm 26 years old,"
+  S(6.84, 'dining', 'push', mv([-0.14, 1.62, 0.9], [0.03, 1.56, 0.55], [0, 1.24, -2.0], 46, [0, 1.4, -2.0]), [P('him', 0, (tl, t) => ({ expr: t < 7.5 ? 'grin' : 'happy', gaze: 0, arms: 'up', hat: true, bob: true }), ZT, 0.24)], { p: { port: PW, cake: [0, 0.76, -1.45, 0.78], n26: slam(0, 1.06, -1.45, 6.98, 0.85) }, fx: () => drawPort(1, 1), confetti: 7.0 }),
+  // "and I always believed I had a great"
+  S(7.94, 'park', 'pull', mv([-0.2, 1.4, 1.35], [0.04, 1.36, 0.95], [0, 1.2, ZS], 46, [0, 1.2, ZS]), [P('him', -0.44, (tl, t) => ({ expr: t < 8.7 ? 'grin' : 'laugh', gaze: 1, arms: 'clap', bob: true }), ZS), P('dadCas', 0.44, (tl, t) => ({ expr: 'laugh', gaze: -1, arms: t < 8.7 ? 'wave' : 'up', bob: true }), ZS)]),
+  // "relationship with my dad,"  - the mug
+  S(9.36, 'dining', 'push', mv([-0.24, 1.16, 0.3], [0.05, 1.1, 0.02], [0, 0.86, -1.3], 42, [0, 0.95, -1.2], 0.004), [], { p: { mug: [0, 0.755, -1.28, 1, 0.0] }, fx: () => mugArt(0) }),
+  // "but during a Thanksgiving visit,"
+  S(10.48, 'dining', 'pull', mv([0.24, 1.5, 0.7], [0.0, 1.72, 1.5], [0, 1.2, -1.9], 48, [0, 1.0, -1.6], 0.006, [0, 1.44, -2.1]), [P('dad', 0, (tl, t) => ({ expr: 'neutral', gaze: -0.6, arms: 'down' }), -2.42), P('him', -0.62, { expr: 'grin', gaze: 1, arms: 'clap', bob: true }), P('mum', 0.62, { expr: 'laugh', gaze: -1, arms: 'clap', bob: true })], { p: { port: PW, turkey: TK }, fx: () => drawPort(1, 1) }),
+  // "he decided to tell us the truth."
+  S(11.76, 'dining', 'push', on(0, -2.3, HA, 2.0, 1.45, 0.07, 40, 0.04), [P('dad', 0, (tl, t) => ({ expr: t < 12.3 ? 'full0' : 'squint', gaze: t < 12.3 ? -0.6 : 0, arms: t < 12.3 ? 'glass' : 'down', prop: 'glass', talk: t > 12.1 && t < 13.0, sweat: true }), -2.3)], { p: { port: PW }, fx: () => drawPort(1, 1) }),
+  // "He admitted that he had been having an affair"
+  S(13.34, 'home2', 'whip 1', mv([-0.18, 1.42, 1.3], [0.04, 1.36, 0.85], [0, 1.18, ZS], 46, [0, 1.2, ZS]), [P('dadCas', -0.38, (tl, t) => ({ expr: 'grin', gaze: 1, arms: t < 14.4 ? 'give' : 'heart', bob: true }), ZS), P('lady', 0.38, (tl, t) => ({ expr: t < 14.4 ? 'neutral' : 'laugh', gaze: -1, arms: 'clap', bob: true }), ZS)], { hearts: [0, 1.75, ZS + 0.1] }),
+  // "for eight years,"
+  S(14.88, 'study', 'push', mv([-0.05, 1.3, 0.38], [0.03, 1.24, 0.06], [0, 1.12, -1.7], 47, [0, 1.2, -1.7], 0.004), [], { cal: [14.92, 0.09, 8] }),
+  // "and he had a six-year-old daughter with the other woman."
+  S(16.1, 'home2', 'pull', mv([0.16, 1.06, 0.45], [-0.02, 1.44, 1.75], [0, 0.86, -1.6], 47, [0, 0.8, -1.55], 0.006, [0, 1.16, -1.8]), [P('kid', 0, (tl, t) => ({ expr: 'laugh', gaze: 0, arms: 'up', bob: true }), -1.55, (tl) => 0.09 * Math.abs(Math.sin(tl * 7))), P('lady', 0.56, (tl, t) => ({ expr: 'neutral', gaze: -0.8, arms: 'wave' }), -2.05), P('dadCas', -0.56, { expr: 'grin', gaze: 0.8, arms: 'clap', bob: true }, -2.05)], { p: { ball6: (t) => [0.3, 0.02 + 0.04 * Math.sin(t * 5), -1.5, 0.74, 0, -0.06] } }),
+  // "Then he told us something that completely"
+  S(18.1, 'dining', 'whip -1', mv([-0.16, 1.58, 1.25], [0.03, 1.5, 0.8], [0, 1.24, ZT], 46, [0, 1.2, ZT]), [P('him', -0.44, (tl, t) => ({ expr: t < 19.0 ? 'confused' : 'shock', gaze: t < 19.0 ? 1 : 0, arms: 'down' })), P('mum', 0.46, (tl, t) => ({ expr: t < 19.0 ? 'sad' : 'shock', gaze: 0, arms: t < 19.0 ? 'down' : 'cheeks' }))], { p: { port: PW, turkey: TK }, fx: () => drawPort(1, 1) }),
+  // "changed how I saw him."
+  S(19.48, 'dining', 'push', mv([0.2, 1.14, 0.1], [-0.02, 1.08, -0.1], [0, 0.88, -1.3], 42, [0, 0.95, -1.2], 0.004), [], { mood: 'night', p: { mug: (t) => [0, 0.755, -1.28, 1, 0.012 * Math.sin(t * 60) * (t < 20.35 ? 1 : 0)] }, fx: (t) => mugArt(seg(t, 19.6, 20.3)) }),
+  // "He said he loved his other family more than us,"
+  S(20.76, 'stage', 'pull', mv([-0.24, 1.42, 1.7], [0.02, 1.36, 1.38], [0, 1.02, -2.0], 48, [0, 1.3, -2.0]), [], { p: { scale: [0, 0.02, -2.0, 0.84] }, fx: (t) => { drawPort(1, 1); scale(0.02 * Math.sin(t * 3) + 0.36 * backOut(seg(t, 21.75, 22.25)) + 0.02 * spring(t, 22.25, 3, 4)); pans[0].it.new.visible = pans[1].it.old.visible = true; } }),
+  // "and that he had no emotional attachment"  - snip
+  S(22.92, 'stage', 'push', mv([0.18, 1.46, 1.5], [-0.03, 1.4, 1.15], [0, 1.16, -2.0], 47, [0, 1.1, -2.0]), [P('dad', 0, (tl, t) => ({ expr: t < 23.6 ? 'squint' : 'smug', gaze: 0, arms: 'down' }), -2.05), P('him', -0.7, (tl, t) => ({ expr: t < 24.0 ? 'sad' : 'shock', gaze: 1, arms: 'down' }), -2.05), P('mum', 0.7, (tl, t) => ({ expr: t < 24.1 ? 'sad' : 'shock', gaze: -1, arms: 'down' }), -2.05)], { p: { rope: [0, 0, -1.9, 1], sci: (t) => { const u = easeInOut(seg(t, 23.1, 23.9)), v = seg(t, 24.02, 24.3); return [lerp(-0.7, -0.33, u) + 0.66 * v * 0, lerp(1.7, 0.96, u) + 0.5 * v, -1.8, 1.0, 0, 3.14 + 0.1 * Math.sin(t * 9)]; } }, fx: (t) => { snip(t, 8); cutRopes(t, 23.98); } }),
+  // "to my mother or me anymore,"
+  S(24.46, 'stage', 'whip 1', mv([-0.2, 1.4, 1.1], [0.03, 1.34, 0.75], [0, 1.16, -2.0], 46, [0, 1.2, -2.0]), [P('mum', -0.42, (tl, t) => ({ expr: 'sad', gaze: t < 25.0 ? 0 : 1, arms: t < 25.0 ? 'cover' : 'down' }), -2.0), P('him', 0.42, (tl, t) => ({ expr: 'sad', gaze: t < 25.1 ? -1 : 0, arms: 'down' }), -2.0)], { mood: 'night' }),
+  // "but he wasn't finished."
+  S(25.74, 'dining', 'zoom', on(0, -2.3, HA, 1.75, 1.42, 0.05, 40, 0.02), [P('dad', 0, (tl, t) => ({ expr: t < 26.1 ? 'smug' : 'sly', gaze: 0, arms: 'hips' }), -2.3)], { p: { port: PW }, fx: () => drawPort(1, 1) }),
   // ================= EXPLANATION
-  // "Instead, I kept records of the work I had completed"
-  S(33.84, 'work', 'push', mv([-0.25, 1.7, 1.3], [0.0, 1.68, 0.65], [0.0, 1.54, -3.3], 47, [0, 1.8, -3.2]), [P('himWork', -0.5, (tl, t) => ({ expr: 'sly', gaze: 1, arms: 'point' }), -2.6)], { board: (t) => board('done', seg(t, 34.3, 35.7)) }),
-  // "and the payments that were still outstanding."
-  S(35.98, 'work', 'push', mv([-0.06, 1.78, 0.6], [0.02, 1.8, 0.2], [0, 1.74, -3.3], 47, [0, 1.86, -3.3], 0.003), [], { board: (t) => board('owed', seg(t, 36.24, 36.4), seg(t, 36.52, 36.68), seg(t, 36.88, 37.04)) }),
-  // "I pursued the dispute"  - she takes the case
-  S(37.84, 'law', 'pull', mv([-0.3, 1.62, 1.35], [0.0, 1.56, 0.9], [0, 1.36, -2.0], 47, [0, 1.3, -2.1]), [P('herSuit', 0.42, (tl, t) => ({ expr: t < 38.5 ? 'neutral' : 'smug', gaze: -1, arms: 'read' }), -2.15), P('himWork', -0.44, { expr: 'grin', gaze: 1, arms: 'give' }, -2.15)], { files: [0.0, 0.74, -1.78, 37.9] }),
-  // "through the proper channels"  - stamped
-  S(38.98, 'law', 'push', mv([-0.02, 1.42, -0.88], [-0.04, 1.36, -1.0], [-0.05, 0.76, -1.45], 44, [-0.05, 0.76, -1.45], 0.003), [], { stamp: 39.42 }),
-  // "rather than risking damage to his business."
-  S(39.98, 'law', 'pull', on(0.42, -2.15, HD, 2.15, 1.65, 0.08, 38), [P('herSuit', 0.42, (tl, t) => ({ expr: t < 40.7 ? 'judge' : 'grin', gaze: -0.4, arms: t < 40.7 ? 'cross' : 'idea' }), -2.15), P('himWork', -0.44, { expr: 'smug', gaze: 1, arms: 'clap' }, -2.3)]),
+  // "He wanted an immediate divorce"
+  S(26.8, 'study', 'push', docCam(), [], { p: { doc: docAt }, fx: (t) => doc('divorce', seg(t, 27.36, 27.5), seg(t, 27.7, 28.1)), stamp: 27.5 }),
+  // "and offered us a deal."
+  S(28.28, 'study', 'pull', mv([0.14, 1.46, 0.75], [-0.03, 1.4, 0.4], [0, 1.2, -2.6], 45, [0, 1.25, -2.65]), [P('dad', 0, { expr: 'smug', gaze: 0, arms: 'give', talk: true }, -2.68)], { p: { sheet: [0, 0.782, -1.95, 1], pen: [0.3, 0.79, -1.95, 0.8] } }),
+  // "My mother could keep our current house"
+  S(29.1, 'study', 'whip 1', mv([-0.16, 1.4, 0.7], [0.03, 1.34, 0.35], [0, 1.1, -2.4], 45, [0, 1.1, -2.2]), [P('mum', -0.16, (tl, t) => ({ expr: t < 29.9 ? 'sad' : 'neutral', gaze: 0.8, gazeY: 0.8, arms: 'hold' }), -2.68)], { p: { house: (t) => [0.32, 0.78, -1.98, 0.95 * pop(t, 29.56, 0.3), -0.35 + 0.12 * (t - 29.1)] } }),
+  // "and receive $15 million in cash."
+  S(30.54, 'study', 'pull', mv([0.16, 1.56, 0.95], [-0.02, 1.5, 0.6], [0, 1.34, -2.3], 46, [0, 1.5, -2.1]), [P('mum', 0, (tl, t) => ({ expr: t < 31.0 ? 'confused' : 'shock', gaze: 0, gazeY: t < 31.0 ? 0 : -1, arms: t < 31.0 ? 'down' : 'cheeks' }), -2.75)], { rain: 31.75, p: { house: [-0.62, 0.78, -2.0, 0.9, 0.3], hoard: (t) => [0.1, 0.78 + 1.4 * (1 - easeOut(seg(t, 30.95, 31.25))) ** 2, -1.95, t < 30.95 ? 0 : 0.95], n15m: slam(0, 2.05, -1.8, 31.0, 0.94) } }),
+  // "I would receive another $15 million."
+  S(32.78, 'study', 'whip -1', mv([-0.14, 1.52, 0.9], [0.03, 1.48, 0.55], [0, 1.36, -2.3], 46, [0, 1.5, -2.1]), [P('him', 0, (tl, t) => ({ expr: t < 33.5 ? 'confused' : 'sad', gaze: 0, gazeY: t < 33.5 ? -0.4 : 0, arms: t < 33.5 ? 'shrug' : 'down' }), -2.75)], { p: { tower: (t) => [-0.5, 0.78 - 0.66 * (1 - easeOut(seg(t, 33.2, 33.6))), -2.0, 0.82], n15h: slam(0, 2.08, -1.8, 33.54, 0.94) } }),
+  // "That's $30 million combined."
+  S(34.38, 'study', 'pull', mv([0.2, 1.62, 1.5], [-0.02, 1.56, 1.95], [0, 1.34, -2.1], 47, [0, 1.5, -1.9]), [P('him', -0.66, { expr: 'sad', gaze: 0.6, arms: 'down' }, -1.48), P('mum', 0.66, { expr: 'sad', gaze: -0.6, arms: 'down' }, -1.48), P('dad', 0, (tl, t) => ({ expr: 'grin', gaze: 0, arms: 'up' }), -2.75)], { rain: 34.5, p: { hoard: [0, 0.78, -1.95, 1.05], n30: slam(0, 2.12, -1.9, 34.64, 1.0) } }),
+  // "In exchange, we had to accept that he was"
+  S(36.24, 'study', 'push', docCam(-0.02), [], { p: { doc: docAt }, fx: (t) => doc('terms', seg(t, 36.35, 36.55), seg(t, 37.3, 37.5)) }),
+  // "starting a new life,"  - the new family picture goes up
+  S(37.76, 'home2', 'pull', mv([-0.16, 1.62, 1.5], [0.03, 1.58, 1.15], [0, 1.5, -2.2], 47, [0, 1.3, ZS]), [P('dadCas', -0.52, { expr: 'laugh', gaze: 0.6, arms: 'up', bob: true }, -2.05), P('lady', 0.52, { expr: 'laugh', gaze: -0.6, arms: 'clap', bob: true }, -2.05), P('kid', 0, { expr: 'laugh', gaze: 0, arms: 'up', bob: true }, -2.62, (tl) => 0.62 + 0.07 * Math.abs(Math.sin(tl * 8)))], { p: { newport: (t) => [0, 2.5, -3.32, 0.86, 0, 0.1 * (1 - seg(t, 37.9, 38.3)) + 0.03 * spring(t, 38.3, 2.5, 4)] } }),
+  // "and we would never be part of it again."  - outside, in the snow
+  S(38.9, 'porch', 'pull', mv([0.2, 1.56, 0.5], [-0.02, 1.68, 1.35], [0, 1.6, -2.4], 48, [0, 1.3, ZS]), [P('him', -0.5, (tl, t) => ({ expr: 'sad', gaze: 0.7, arms: 'down' }), ZS), P('mum', 0.5, { expr: 'sad', gaze: -0.7, arms: 'hold' }, ZS)], { fx: snowAt }),
+  // "I asked him what that meant for the future."
+  S(40.44, 'study', 'whip 1', mv([-0.18, 1.46, 1.2], [0.04, 1.4, 0.8], [0, 1.2, -1.75], 46, [0, 1.25, -1.65]), [P('him', -0.44, (tl, t) => ({ expr: 'sad', gaze: 1, arms: t < 41.2 ? 'point' : 'give', talk: t < 41.7 }), -1.6), P('dad', 0.44, (tl, t) => ({ expr: 'bored', gaze: t < 41.3 ? -1 : 0.6, arms: 'cross' }), -1.6)]),
+  // "Would he come to my wedding?"
+  S(41.92, 'wed', 'pull', mv([-0.14, 1.48, 2.0], [0.06, 1.44, 1.75], [0.06, 1.16, -2.0], 47, [0, 1.2, -2.0]), [P('himWed', -0.55, (tl, t) => ({ expr: t < 42.3 ? 'grin' : 'sad', gaze: t < 42.3 ? 0 : 1, arms: 'down' }), -2.05), P('herWed', 0.02, (tl, t) => ({ expr: t < 42.3 ? 'grin' : 'sad', gaze: t < 42.3 ? 0 : 1, arms: 'hold', prop: 'bouquet' }), -2.05)], { p: { seat: [0.55, 0, -1.9, 1.12, -0.2] }, fix: 1 }),
+  // "Would we still celebrate holidays together?"
+  S(42.84, 'dining', 'push', mv([0.18, 1.6, 1.4], [-0.02, 1.54, 1.05], [0, 1.34, -2.2], 47, [0, 1.2, ZT]), [P('him', -0.62, (tl, t) => ({ expr: 'sad', gaze: 1, arms: 'down', hat: true })), P('mum', 0.62, { expr: 'sad', gaze: -1, arms: 'down' })], { p: { xtree: [0, 0, -3.0, 1.08], seat: [0, 0.32, -2.1, 1.0], turkey: TK } }),
+  // "His answer was simple."
+  S(44.6, 'study', 'push', on(0, -2.4, HA, 2.0, 1.3, 0.05, 38, 0.02), [P('dad', 0, (tl, t) => ({ expr: 'bored', gaze: 0, arms: 'cross' }), -2.55)], { mood: 'night' }),
+  // "He told me he wasn't my father anymore."  - he falls out of the picture. Silence.
+  S(45.66, 'dining', 'push', mv([-0.12, 2.28, -0.05], [0.0, 2.26, -0.5], [-0.06, 2.06, -3.3], 47, [0, 2.4, -3.3], 0.004), [], { mood: 'night', p: { port: PW, cutHim: (t) => { const q = t - FALL; if (q < 0) return [0, 0, 0, 0]; const u = clamp(q / 1.15), e = u * u; return [PW[0] + HIMP[0] - 0.12 * Math.sin(q * 5) * u, PW[1] + HIMP[1] - 1.75 * e, PW[2] + 0.06 + 0.35 * smooth(clamp(q / 0.35)), u >= 1 ? 0 : 1, 0.5 * Math.sin(q * 4.2) * u, 0.75 * u * Math.sin(q * 3.1 + 0.4)]; } }, fx: (t) => drawPort(t < FALL ? 1 : 0, 1, seg(t, 45.8, FALL - 0.04) * (t < FALL ? 1 : 0), 0, 0) }),
+  // "I couldn't understand how someone"
+  S(47.74, 'dining', 'pull', mv([0.12, 1.6, 1.15], [-0.03, 1.58, 1.45], [0, 1.4, -2.6], 47, [0, 1.35, ZS]), [P('him', 0, (tl, t) => ({ expr: 'sad', gaze: 0, arms: 'down', gazeY: t < 48.3 ? 1 : 0 }), -2.2)], { mood: 'night', p: { port: PW }, fx: () => drawPort(0, 1) }),
+  // "who had been such a big part of my childhood"
+  S(48.84, 'park', 'pull', mv([-0.2, 1.3, 1.35], [0.04, 1.34, 1.05], [0, 1.24, ZS], 47, [0, 1.1, ZS]), [P('himKid', -0.36, { expr: 'laugh', gaze: 1, arms: 'up', bob: true }, ZS, (tl) => 0.07 * Math.abs(Math.sin(tl * 6))), P('dadCas', 0.36, { expr: 'laugh', gaze: -1, arms: 'wave', bob: true }, ZS)], { mood: 'flash', p: { kite: (t) => [-0.5 + 0.12 * Math.sin(t * 1.9), 2.2 + 0.08 * Math.sin(t * 2.7), -2.6, 0.95, 0.3, 0.3 + 0.16 * Math.sin(t * 2.2)] } }),
+  // "could suddenly decide that we meant nothing to him."  - he just walks off
+  S(50.88, 'park', 'push', mv([0.12, 1.22, 1.0], [-0.06, 1.16, 0.7], [0.06, 1.06, -2.0], 46, [-0.2, 0.95, ZS], 0.006, [0.0, 1.0, -2.0]), [P('himKid', -0.28, (tl, t) => ({ expr: t < 51.4 ? 'full0' : 'sad', gaze: t < 52.2 ? 1 : 0, arms: 'down' }), ZS), P('dadCas', (tl) => 0.34 + 0.42 * tl, { expr: 'bored', gaze: 1, arms: 'down', walk: true }, (tl) => ZS - 1.15 * tl)], { mood: 'flash' }),
+  // "When I shared the story on Reddit,"
+  S(52.86, 'room', 'whip 1', mv([-0.18, 1.5, 1.3], [0.03, 1.44, 0.9], [0, 1.24, ZS], 46, [0, 1.2, ZS]), [P('him', -0.44, (tl, t) => ({ expr: 'sad', gaze: 0, gazeY: 1, arms: 'hold', prop: 'phone' }), ZS), P('herHood', 0.44, { expr: 'sad', gaze: -1, arms: 'hold' }, ZS)]),
+  // "people told me to take the money and walk away,"
+  S(54.16, 'room', 'push', mv([-0.14, 1.58, 0.62], [0.03, 1.5, 0.3], [0, 1.34, -1.7], 47, [0, 1.5, -1.7], 0.003), [], { p: { phone: [0, 1.5, -1.7, 1, 0.0] }, fx: (t) => phone([seg(t, 54.3, 54.5), seg(t, 54.84, 55.04), seg(t, 55.3, 55.5)]) }),
+  // "but I didn't see it that way."
+  S(55.9, 'room', 'pull', mv([0.16, 1.5, 1.25], [-0.03, 1.44, 0.9], [0, 1.24, ZS], 46, [0, 1.2, ZS]), [P('him', -0.44, (tl, t) => ({ expr: 'squint', gaze: Math.sin(t * 11) * 0.8, arms: 'cross' }), ZS), P('herHood', 0.44, { expr: 'sad', gaze: -1, arms: 'down' }, ZS)]),
+  // "My mother was considering the offer because it would secure her future."
+  S(56.96, 'dining', 'whip 1', mv([-0.3, 1.48, 0.7], [0.08, 1.4, 0.3], [-0.02, 1.16, -2.0], 46, [0, 1.15, -2.0]), [P('mum', 0, (tl, t) => ({ expr: t < 58.5 ? 'confused' : 'sad', gaze: t < 57.8 ? -0.7 : t < 58.7 ? 0.7 : 0, gazeY: 1, arms: 'hold' }))], { p: { port: PW, sheet: [-0.42, 0.755, -1.42, 1.0, 0.2], pen: [-0.2, 0.77, -1.4, 0.8], hoard: (t) => [0.42, 0.755, -1.45, 0.62 * pop(t, 58.62, 0.3)], house: (t) => [0.45, 0.755 + 0.16 * pop(t, 59.0, 0.25), -1.45, 0.8 * pop(t, 59.0, 0.25), -0.3] }, fx: () => drawPort(0, 1) }),
+  // "I felt like accepting it meant putting a price"  - the tag drops round his neck
+  S(59.76, 'stage', 'whip -1', mv([-0.14, 1.3, 0.8], [0.03, 1.22, 0.5], [0, 0.93, -2.0], 45, [0, 1.2, -2.0]), [P('him', 0, (tl, t) => ({ expr: t < 61.05 ? 'sad' : 'full0', gaze: 0, gazeY: t < 61.05 ? 0 : 1, arms: 'down' }), -2.0)], { p: { tagH: (t) => { const q = seg(t, 60.86, 61.14); return [0, 0.8 + 1.6 * (1 - q * q), -1.86, t < 60.86 ? 0 : 0.78, 0, 0.32 * spring(t, 61.14, 1.6, 2.4)]; } } }),
+  // "on the relationship I thought I had with my father,"
+  S(61.42, 'stage', 'push', mv([0.16, 1.7, 0.4], [-0.03, 1.62, 0.0], [0, 1.44, -2.4], 47, [0, 1.6, -2.4], 0.005), [], { p: { port: [0, 1.7, -2.45, 1.05], tagR: (t) => { const q = seg(t, 61.56, 61.8); return [0.04, 1.22 + 1.3 * (1 - q * q), -2.28, 1.25, 0, 0.26 * spring(t, 61.8, 1.4, 1.7) - 0.05]; } }, fx: () => drawPort(1, 1) }),
+  // "and there was another concern."
+  S(63.4, 'study', 'pull', mv([-0.16, 1.46, 1.2], [0.03, 1.42, 0.85], [0, 1.24, -1.75], 46, [0, 1.25, -1.65]), [P('him', -0.44, (tl, t) => ({ expr: t < 63.8 ? 'squint' : 'smug', gaze: 1, arms: t < 63.8 ? 'down' : 'idea', talk: true }), -1.6), P('herSuit', 0.44, (tl, t) => ({ expr: 'judge', gaze: -1, arms: 'cross' }), -1.6)]),
+  // "His company was privately owned,"
+  S(64.54, 'ice', 'pull', mv([-0.2, 2.24, 0.2], [0.03, 2.16, 0.0], [0, 2.04, -2.5], 47, [0, 2.1, -2.5]), [], { p: { private: (t) => [0.1, 1.82, -2.2, t < 65.1 ? 0 : pop(t, 65.1, 0.2), 0, -0.12] }, fx: bubAt }),
+  // "so we didn't actually know its full value."  - and down we go
+  S(65.92, 'ice', 'push', mv([0.03, 2.1, 0.25], [-0.03, 0.95, 0.55], [0, 1.96, -2.5], 48, [0, 1.0, -2.4], 0.005, [0, 0.72, -2.5]), [], { p: { private: [0.1, 1.82, -2.2, 1, 0, -0.12], qq: slam(0, 0.98, -1.85, 66.78) }, fx: bubAt }),
+  // "I even said we should get everything properly evaluated"
+  S(67.6, 'dining', 'pull', mv([-0.18, 1.54, 1.2], [0.03, 1.48, 0.8], [0, 1.24, ZT], 46, [0, 1.2, ZT]), [P('him', -0.44, (tl, t) => ({ expr: t < 68.3 ? 'grin' : 'squint', gaze: t < 68.3 ? 1 : 0.5, arms: t < 68.3 ? 'point' : 'give', gazeY: t < 68.3 ? 0 : 1, talk: true })), P('mum', 0.46, (tl, t) => ({ expr: t < 68.8 ? 'confused' : 'neutral', gaze: -1, arms: 'hold' }))], { p: { port: PW, sheet: [0.0, 0.755, -1.42, 1.1, 0], mag: (t) => [-0.12 + 0.18 * Math.sin((t - 68.3) * 2.6), 0.98, -1.3, pop(t, 68.35, 0.25) * 0.9, 0, 0.1 * Math.sin(t * 3)] }, fx: () => drawPort(0, 1) }),
+  // "before my mother signed anything."
+  S(69.56, 'study', 'push', docCam(-0.02), [], { p: { doc: docAt, pen: (t) => { const u = easeInOut(seg(t, 69.6, 70.2)), h = seg(t, 70.22, 70.34); return [-0.3 + 0.01 * Math.sin(t * 30) * (1 - h), 1.46 + lerp(0.12, -0.13, u) + 0.16 * h, -1.5, 1.15]; } }, fx: (t) => doc('sign', seg(t, 70.2, 70.34)), stamp: 70.34 }),
   // ================= PAYOFF
-  // "The client had wanted to get rid of me without paying."
-  S(41.5, 'office', 'whip 1', mv([-0.2, 1.42, 0.7], [0.05, 1.34, 0.1], [0, 1.14, -2.4], 46, [0, 1.2, -2.6]), [P('boss', 0, (tl, t) => ({ expr: 'laugh', gaze: 0, arms: Math.floor(t * 3.4) % 2 ? 'dance' : 'up', bob: true }), -2.68, (tl) => 0.05 * Math.abs(Math.sin(tl * 9)))], { hoard: [0, 0.78, -1.98, 1.35], rain: 41.6 }),
-  // "Instead, he created"
-  S(43.62, 'shop', 'push', mv([-0.15, 1.52, 1.4], [0.04, 1.5, 0.95], [0.04, 1.42, -2.0], 46, [0, 1.3, ZS]), [P('boss', 0.36, (tl, t) => ({ expr: 'shock', gaze: -1, arms: 'cheeks', sweat: true }), ZS)], { scr: 'alarm', alarm: 1, steam: [0.0, 2.6, -2.4], shakeS: 0.8, fast: 2 }),
-  // "a much bigger problem"  - big beat
-  S(44.62, 'shop', 'zoom', mv([0.1, 1.5, 1.2], [-0.02, 1.42, 0.85], [0, 1.18, ZS], 47, [0, 1.1, ZS]), [P('boss', 0, (tl, t) => ({ expr: 'scream', gaze: 0, arms: 'up', sweat: true }), ZS - 0.1)], { scr: 'alarm', alarm: 1, steam: [0.0, 2.6, -2.4], shakeS: 0.6, fast: 3, flood: [44.5, 0, ZS - 0.32, 0.92, 1.0, 0.5, 0.0035, 0.36] }),
-  // "for himself."
-  S(45.54, 'street', 'pull', mv([0.15, 1.6, 1.1], [-0.02, 1.62, 1.6], [0, 1.56, -2.5], 50, [0, 1.5, -2.5]), [P('himWork', -0.44, (tl, t) => ({ expr: 'shock', gaze: -1, arms: 'down' }), ZT), P('herSuit', 0.44, (tl, t) => ({ expr: 'judge', gaze: 1, arms: 'cross' }), ZT)], { lock: -1, full: 1, flood: [43.4, 0, -2.75, 0.5, 1.0, 0.25] }),
-  // "Would you have handled the situation differently?"
-  S(46.5, 'street', 'push', mv([-0.12, 1.5, 0.75], [0.03, 1.4, 0.2], [0, 1.3, ZT], 45, [0, 1.3, ZT]), [P('himWork', -0.44, (tl, t) => ({ expr: t < 47.3 ? 'grin' : 'smug', gaze: 0, arms: t < 47.3 ? 'give' : 'shrug', talk: t < 47.98 })), P('herSuit', 0.44, (tl, t) => ({ expr: t < 47.3 ? 'neutral' : 'smug', gaze: 0, arms: 'cross' }))].map((c) => { c[2] = ZT; return c; }), { lock: -1, full: 1, flood: [43.4, 0, -2.75, 0.5, 1.0, 0.25] }),
+  // "$30 million sounds like a dream,"
+  S(71.2, 'stage', 'pull', mv([0.2, 1.62, 0.85], [-0.03, 1.58, 1.25], [0, 1.42, -2.0], 47, [0, 1.5, -1.9]), [P('him', 0, (tl, t) => ({ expr: t < 72.3 ? 'grin' : 'happy', gaze: 0, gazeY: -0.5, arms: 'up', bob: true }), -2.3, 0.3)], { rain: 71.0, p: { hoard: [0, 0.02, -1.95, 2.3], n30: slam(0, 2.24, -1.9, 71.34, 0.92) } }),
+  // "but imagine finding out that your own father"
+  S(73.24, 'dining', 'push', mv([-0.18, 1.6, 1.25], [0.03, 1.56, 0.85], [0, 1.36, -2.6], 47, [0, 1.35, -2.2]), [P('him', 0, (tl, t) => ({ expr: 'sad', gaze: t < 74.2 ? -0.5 : 0, arms: 'down' }), -2.2)], { mood: 'night', p: { port: PW }, fx: () => drawPort(1, 1) }),
+  // "thinks that's all it takes to erase you from his life."
+  S(75.0, 'dining', 'push', mv([0.1, 2.3, -0.1], [-0.2, 2.28, -0.75], [0, 2.1, -3.3], 47, [0, 2.4, -3.3], 0.004, [-0.24, 2.14, -3.3]), [], { p: { port: PW, eraser: (t) => { const e = seg(t, 75.3, 76.75), [x, y] = erAt(e), k = smooth(seg(t, 75.0, 75.3)), o = seg(t, 76.8, 77.05); return [PW[0] + (SP.him[0] + x * 0.9 - 500) * 0.0015 + 0.5 * (1 - k), PW[1] + (400 - SP.him[1] - y * 0.9) * 0.0015 - 0.4 * (1 - k) - 1.2 * o * o, PW[2] + 0.12, 0.95, 0, 0.25 + 0.15 * Math.sin(t * 13)]; } }, fx: (t) => drawPort(1, 1, 0, seg(t, 75.3, 76.75)) }),
+  // "Would you accept the money,"
+  S(77.44, 'stage', 'pull', mv([-0.18, 1.5, 1.35], [0.03, 1.44, 1.05], [0, 1.22, -2.0], 46, [0, 1.25, -1.95]), [P('him', -0.44, (tl, t) => ({ expr: 'neutral', gaze: 0, arms: 'give', talk: true }), -1.95), P('her', 0.44, (tl, t) => ({ expr: 'judge', gaze: 0, arms: 'cross' }), -1.95)], { p: { hoard: [0, 0.02, -1.5, 1.2] } }),
+  // "or would you refuse it?"  - the pen waits
+  S(78.4, 'study', 'push', docCam(0.02), [], { p: { doc: docAt, pen: (t) => { const u = easeInOut(seg(t, 78.5, 78.72)) , v = easeInOut(seg(t, 78.8, 79.08)); return [-0.29 + 0.012 * Math.sin(t * 5), 1.46 + lerp(0.34, 0.24, u) - 0.23 * v + 0.012 * Math.sin(t * 6), -1.5, 1.1]; } }, fx: (t) => doc('choice', seg(t, 78.5, 78.75), seg(t, 78.95, 79.2)) }),
 ];
-export const total = 48.8;
-for (const s of SHOTS) { const front = s.cast.filter((c) => typeof c[1] === 'number' && typeof c[2] === 'number'); if (s.cam.on || s.cast.length > 3 || front.length < 2 || s.cast.length !== front.length) continue; const zf = Math.max(...front.map((c) => c[2])), xs = front.filter((c) => zf - c[2] < 0.12 || (zf - c[2] < 0.22 && c[0].startsWith('hub'))).map((c) => c[1]); if (xs.length < 2) continue;
+export const total = 79.8;
+for (const s of SHOTS) { const front = s.cast.filter((c) => typeof c[1] === 'number' && typeof c[2] === 'number'); if (s.fix || s.cam.on || s.cast.length > 3 || front.length < 2 || s.cast.length !== front.length) continue; const zf = Math.max(...front.map((c) => c[2])), xs = front.filter((c) => zf - c[2] < 0.12 || (zf - c[2] < 0.22 && c[0].startsWith('hub'))).map((c) => c[1]); if (xs.length < 2) continue;
   const x0 = Math.min(...xs), x1 = Math.max(...xs), D = (x1 - x0 + 0.58) / (2 * Math.tan(s.cam.fov * Math.PI / 360) * W / H), near = Math.min(s.cam.a.z, s.cam.b.z) - zf, add = D - near; if (add > 0) { s.cam.a.z += add; s.cam.b.z += add; } const dx = (x0 + x1) / 2 - s.cam.look.x; s.cam.look.x += dx; s.cam.a.x += dx; s.cam.b.x += dx; }
 SHOTS.forEach((s, i) => { s.t0 = s.at; s.dur = (SHOTS[i + 1]?.at ?? total) - s.at; s.mood ??= 'day'; });
 const shotAt = (t) => { let s = SHOTS[0]; for (const x of SHOTS) if (t >= x.at) s = x; return s; };
@@ -145,38 +182,22 @@ const moodAt = (s, t) => R(s.mood, t - s.t0, t);
 
 
 // ---------- props for the shot ----------
+const NOTE_K = [[-0.5, 0.0], [0.48, 0.1], [-0.2, 0.28], [0.22, 0.3], [0, 0.12]];
 function dress(s, t) {
+  const tl = t - s.at;
   for (const k in SETS) SETS[k].g.visible = k === s.set;
   for (const k in DYN) DYN[k].visible = false;
   disL.forEach((l) => { l.intensity = 0; });
-  if (s.set === 'shop') {
-    const fast = s.fast ?? 0.6; belt(t, 0.45 + 0.35 * fast); gears.forEach((g) => { g.rotation.z = g.userData.v * t * (1.2 + 1.6 * fast) + (s.scr === 'worry' ? 0.12 * Math.sin(t * 40) : 0); });
-    if (s.access) screen('access', seg(t, s.access[0], s.access[1]), t >= s.access[2] ? Math.max(0.03, seg(t, s.access[2], s.access[2] + 0.12)) : 0);
-    else if (s.pwd) screen('pwd', seg(t, s.pwd[0], s.pwd[1]), seg(t, s.pwd[2], s.pwd[2] + 0.16));
-    else screen(s.scr, s.scr === 'alarm' ? (Math.sin(t * 16) > 0 ? 1 : 0) : 0);
-    const red = s.scr === 'alarm' || s.alarm, b = 0.5 + 0.5 * Math.sin(t * 16); lampM.forEach((m, i) => { const on = Math.sin(t * 6 - i * 1.1) > -0.2; if (red) m.color.setRGB(on ? 2 : 0.5, 0.1, 0.08); else if (s.scr === 'worry' || s.scr === 'sad') m.color.setRGB(on ? 1.7 : 0.4, on ? 1.1 : 0.25, 0.1); else m.color.setRGB(0.1, on ? 1.5 : 0.4, 0.3); });
-    beacon.material.color.setRGB(red ? 0.6 + 2 * b : 0.35, 0.06, 0.06); if (red) { disL[0].color.set(0xff3020); disL[0].intensity = 1.0 + 3.2 * b; disL[0].position.set(0.6, 2.4, -1.9); }
-  }
-  winM.forEach((m) => { m.material.map = winT[s.full ? 1 : 0]; }); doorIn.visible = !!s.full;
-  if (s.lock !== undefined) { const k = s.lock < 0 ? 1 : smooth(seg(t, s.lock - 0.1, s.lock)), j = s.lock > 0 ? spring(t, s.lock, 9, 10) : 0; padlock(k, 0, (s.full ? 0.98 : 1.14) + 0.03 * j, -2.96, s.full ? 0.9 : 1.25); lockG.rotation.z = 0.12 * j; }
-  if (s.board) s.board(t);
-  if (s.hoard) { const [x, y, z, k] = s.hoard; show('hoard', x, y, z, k); }
-  if (s.cal) { const [a, d, n] = s.cal, i = flip(t, a, d, n), q = clamp((t - a - i * d) / 0.14); drawCal(i); show('cal', 0, 1.17, -1.95, 1); calG.rotation.x = -0.14 * (1 - q); calG.position.y = 1.17 + 0.02 * Math.sin(q * Math.PI); }
-  if (s.inv) show('inv', s.inv[0], s.inv[1] + 0.02 * Math.sin(t * 5), s.inv[2], 1, -0.12, 0.08 * Math.sin(t * 4) - 0.06);
-  if (s.lap) show('lap', ...s.lap, 1);
-  if (s.mugs) { const [x, y, z, a] = s.mugs; show('mugs', x, y, z, 1); DYN.mugs.children.forEach((m, i) => { const k = seg(t, a + i * 0.26, a + i * 0.26 + 0.18); m.visible = k > 0; m.scale.setScalar(Math.max(0.01, backOut(k))); }); }
-  { const k = s.clock ? easeInOut(seg(t, s.clock[0], s.clock[1])) : 0.3, m = 7 * k; hMin.rotation.z = -m * Math.PI * 2; hHour.rotation.z = -(8 + m) / 12 * Math.PI * 2; }
-  for (const n of ['hired', 'running']) if (s[n]) { const [x, y, z, a] = s[n], k = pop(t, a, 0.26); if (t >= a) show(n, x, y + 0.012 * Math.sin(t * 3), z, Math.max(0.01, k), 0.06 * Math.sin(t * 2), -0.05); }
-  if (s.bin) { const [x, y, z, a] = s.bin, j = spring(t, a, 9, 12); show('bin', x, y, z, 1); DYN.bin.scale.set(1.35 * (1 + 0.06 * j), 1.2 * (1 - 0.1 * j), 1.1); }
-  if (s.files) { const [x, y, z, a] = s.files; show('files', x, y, z, 1); DYN.files.children.forEach((m, i) => { const q = clamp((t - a - i * 0.075) / 0.2); m.visible = q > 0; m.position.y = 0.02 + i * 0.043 + 0.7 * (1 - q) ** 2; }); }
-  { const k = s.stamp; cfM.material.map = cfT[k !== undefined ? (t >= k ? 1 : 0) : (t > 39.4 ? 1 : 0)]; if (k !== undefined) { const h = t < k ? 0.34 * (1 - easeOut(seg(t, k - 0.32, k)) ** 3) : 0.55 * smooth(seg(t, k + 0.1, k + 0.4)); show('stamp', CF.x, CF.y + 0.003 + h, CF.z + 0.065 - 0.06 * smooth(seg(t, k + 0.1, k + 0.4)), 1.0, 0.16); } }
-  if (s.set === 'map') mapNodes(t, s.nodes);
-  floodD.vis(false); mound.visible = false; if (s.flood) flood(t, ...s.flood);
-  cashRain.forEach((m, i) => { const q = s.rain !== undefined ? t - s.rain - 0.5 * hash(i * 3) : -1; m.visible = q > 0; if (q <= 0) return; const p = (q * (0.5 + 0.25 * hash(i)) + 0.0) % 1.15; m.position.set((hash(i * 7) - 0.5) * 2.4 + 0.08 * Math.sin(q * 5 + i), 2.75 - p * 2.3, -2.95 + 1.35 * hash(i * 11)); m.rotation.set(q * 4 + i, q * 3 + i * 2, i); });
-  confetti.forEach((m) => { m.visible = false; });
-  stars.forEach((m, i) => { const st = s.stars, q = st ? t - st[3] - 0.03 * (i % 4) : -1; m.visible = q > 0 && q < 0.7; if (!m.visible) return; const a = i / 14 * 6.283 + 0.3, r = 0.28 + 0.34 * easeOut(clamp(q / 0.6)); m.position.set(st[0] + Math.cos(a) * r, st[1] + Math.sin(a) * r * 1.05, st[2]); m.scale.setScalar(Math.max(0.01, Math.sin(Math.PI * clamp(q / 0.7)) * (0.6 + 0.6 * hash(i)))); m.rotation.z = q * 3 + i; });
-  puffs.forEach((m, i) => { m.visible = false; if (s.steam) { const k = (t * 1.3 + i / 12) % 1, sd = i % 2 ? 1 : -1; m.visible = true; m.position.set(s.steam[0] + sd * (0.2 + 0.4 * k), s.steam[1] - 0.12 + 0.3 * k, s.steam[2]); m.scale.setScalar(0.25 + 0.7 * k); m.material.opacity = 0.8 * (1 - k); } });
+  for (const k in s.p || {}) { if (!s.p[k]) continue; const v = typeof s.p[k] === 'function' ? s.p[k](t, tl) : s.p[k]; show(k, ...v); }
+  if (s.fx) s.fx(t, tl);
+  if (s.cal) { const [a, d, n] = s.cal, i = flip(t, a, d, n), q = clamp((t - a - i * d) / 0.08); drawCal(i); show('cal', 0, 1.22, -1.7, 1); calG.rotation.x = -0.12 * (1 - q); calG.position.y = 1.22 + 0.014 * Math.sin(q * Math.PI); }
+  cashRain.forEach((m, i) => { const q = s.rain !== undefined ? t - s.rain - 0.5 * hash(i * 3) : -1; m.visible = q > 0; if (q <= 0) return; const p = (q * (0.5 + 0.25 * hash(i))) % 1.15; m.position.set((hash(i * 7) - 0.5) * 2.4 + 0.08 * Math.sin(q * 5 + i), 3.2 - p * 2.75, -2.95 + 1.35 * hash(i * 11)); m.rotation.set(q * 4 + i, q * 3 + i * 2, i); });
+  confetti.forEach((m, i) => { const q = s.confetti ? t - s.confetti - 0.1 * hash(i) : -1; m.visible = q > 0; if (q <= 0) return; m.position.set((hash(i * 3) - 0.5) * 2.2 * (0.4 + 0.6 * easeOut(clamp(q / 0.5))), 1.5 + 1.2 * easeOut(clamp(q / 0.45)) * (0.4 + 0.6 * hash(i * 5)) - 0.75 * q * q, -2.4 + 1.0 * hash(i * 7)); m.rotation.set(q * 7 + i, q * 5, i); });
+  stars.forEach((m) => { m.visible = false; });
+  heartM.forEach((m, i) => { m.visible = !!s.hearts; if (!s.hearts) return; const q = (tl * 0.7 + i / heartM.length) % 1, [hx, hy] = NOTE_K[i % 5]; m.position.set(s.hearts[0] + hx * 0.75 + 0.05 * Math.sin(t * 3 + i), s.hearts[1] + hy + 0.55 * q, s.hearts[2]); m.scale.setScalar(Math.max(0.01, 0.9 * Math.sin(Math.PI * q))); m.rotation.z = 0.25 * Math.sin(t * 2.4 + i * 2); });
+  puffs.forEach((m) => { m.visible = false; });
 }
+const heartM = (() => { const s = new THREE.Shape(); s.moveTo(0, -0.1); s.bezierCurveTo(-0.16, 0.02, -0.1, 0.12, 0, 0.05); s.bezierCurveTo(0.1, 0.12, 0.16, 0.02, 0, -0.1); const g = new THREE.ExtrudeGeometry(s, { depth: 0.02, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.01, bevelSegments: 2 }); return Array.from({ length: 7 }, () => { const m = add(g, mat(0xf0406a, 0.35, 0, { emissive: 0x601024 }), 0, 0, 0, scene, false); m.visible = false; return m; }); })();
 
 // ---------- pose the world ----------
 const camera = new THREE.PerspectiveCamera(40, W / H, 0.01, 40);
@@ -224,10 +245,10 @@ function shoot(t, s, u, k, n) {
 function jitterKey(s, k, n) { const j = n > 1 ? 0.3 : 0; key.position.set(keyP.x + (halton(k + 1, 11) - 0.5) * j, keyP.y, keyP.z + (halton(k + 1, 13) - 0.5) * j); }
 
 // ---------- captions: 1-3 words at a time from the real word timings, each word pops in as it is spoken ----------
-const KEYWORDS = new Set('client locked system months building thought fortune hired maintain business countless hours everything worked fixing problems running settle suddenly difficult questioning delaying payments acting needed removed access believed passwords choice walk understand depended built argument records completed outstanding dispute proper channels damage paying bigger problem handled differently'.split(' '));
+const KEYWORDS = new Set("30 15 father disappear forever worst perfect 26 great dad thanksgiving truth affair eight six-year-old daughter woman completely loved more emotional attachment finished divorce deal house cash combined exchange new never future wedding holidays simple anymore understand childhood nothing reddit money away didn't considering secure accepting price relationship concern privately value evaluated signed dream imagine own erase accept refuse".split(' '));
 const CHUNKS = [];
 { let cur = [];
-  for (const w of WORDS) { cur.push(w); if (cur.length >= 3 || /[.,!?:…]$/.test(w[0])) { CHUNKS.push(cur); cur = []; } }
+  for (const w of WORDS) { if (cur.length && (/^\$/.test(w[0]) || [...cur, w].map((x) => x[0]).join(' ').length > 17)) { CHUNKS.push(cur); cur = []; } cur.push(w); if (cur.length >= 3 || /[.,!?:…]$/.test(w[0])) { CHUNKS.push(cur); cur = []; } }
   if (cur.length) CHUNKS.push(cur);
   CHUNKS.forEach((c, i) => { c.start = c[0][1] - 0.05; c.end = Math.min((CHUNKS[i + 1]?.[0][1] ?? 99) - 0.03, c.at(-1)[2] + 0.6); let hit = false;
     c.forEach((w) => { const k = w[0].toLowerCase().replace(/[^a-z0-9*'-]/g, ''); w.hi = w[3] === 'b' || (!hit && KEYWORDS.has(k)); if (w.hi) hit = true; }); });

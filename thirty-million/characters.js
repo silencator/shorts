@@ -11,12 +11,16 @@ const SH_Y = 352;                         // shoulder line
 // ---------- people ----------
 const HUB = { hair: 'side', hairCol: '#4a2f1c', stubble: true }, WIFE = { hair: 'bob', hairCol: '#b5552a', lips: true, lash: true }, BR = { hair: 'bun', hairCol: '#e0b45a', lips: true, lash: true, lipCol: '#d8305a' };
 export const CAST = { ...DUO,
-  // the client: Mr Grump, who owns the donut shop
-  boss: { hair: 'bald', stache: true, stacheCol: '#5a3018', hairCol: '#5a3018', outfit: 'suit', col: '#3f7048', pants: '#33583a', tie: '#e8742e', bow: true },
-  // customers
-  c1: { hair: 'curly', hairCol: '#3a2418', outfit: 'casual', col: '#58a8c0', pants: '#3a3f5a' },
-  c2: { hair: 'long', hairCol: '#c8642e', lips: true, lash: true, outfit: 'dress', col: '#e8b23a' },
-  c3: { hair: 'cap', hairCol: '#2a1c18', outfit: 'casual', col: '#8a6ac8', pants: '#33405a' },
+  // his father: at the office, at home with the new family
+  dad: { hair: 'side', hairCol: '#8b9099', stache: true, outfit: 'suit', col: '#39415c', pants: '#2c3248', tie: '#a3293a', k: 1.1 },
+  dadCas: { hair: 'side', hairCol: '#8b9099', stache: true, outfit: 'casual', knit: true, col: '#c9973c', pants: '#4a4038', k: 1.1 },
+  // his mother
+  mum: { hair: 'bob', hairCol: '#7a4a34', lips: true, lash: true, outfit: 'dress', col: '#3f7a78', cardi: '#e8cfa4', pearls: true, k: 1.0 },
+  // the other woman and her six-year-old
+  lady: { hair: 'long', hairCol: '#d8a23e', lips: true, lash: true, lipCol: '#c8203a', outfit: 'dress', col: '#c4324a', k: 1.04 },
+  kid: { hair: 'pony', hairCol: '#d8a23e', lips: true, lash: true, outfit: 'dress', col: '#f28ab8', k: 0.68 },
+  // him, twenty years ago
+  himKid: { ...DUO.him, col: '#e0503a', colD: '#a83220', pants: '#3a5f9a', k: 0.86 },
 };
 
 // ---------- helpers ----------

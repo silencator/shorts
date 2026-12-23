@@ -1,4 +1,4 @@
-// "Locked out" - 2D code-drawn characters in six small 3D worlds.
+// "The 30 million dollar goodbye" - 2D code-drawn characters in nine small 3D worlds.
 // Contract for render.mjs: window.total, window.renderAt(t, n). Every frame is a pure function of t.
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
