@@ -45,7 +45,7 @@ export function renderAt(t, n = 1) {
   bloom.render(renderer, accum, accum, 0, false);
   grade.material.uniforms.seed.value = (t * 60) % 97;
   const tr = transAt(s, t); grade.material.uniforms.blur.value = tr.blur; grade.material.uniforms.zoomB.value = tr.zoom;
-  grade.material.uniforms.exposure.value = (1 + tr.flash); grade.material.uniforms.sepia.value = mood === 'flash' ? 1 : 0;   // house rule: no fade-in or fade-out
+  grade.material.uniforms.exposure.value = (1 + tr.flash + (s.flashT ? 0.9 * (t >= s.flashT ? Math.exp(-(t - s.flashT) * 9) : 0) : 0)); grade.material.uniforms.sepia.value = mood === 'flash' ? 1 : 0;   // house rule: no fade-in or fade-out
   renderer.setRenderTarget(null); grade.render(renderer);
 }
 window.renderAt = renderAt; window.total = total; window.__dbg = { camera, scene };

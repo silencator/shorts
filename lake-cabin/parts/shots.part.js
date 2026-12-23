@@ -9,86 +9,119 @@ const on = (x, z, head, da, db, dx = 0.12, fov = 34, dy = 0.04) => ({ a: V(x - d
 const mv = (a, b, look, fov, focus, ap = 0.006, lookB) => ({ a: V(...a), b: V(...b), look: V(...look), lookB: lookB && V(...lookB), fov, focus: V(...(focus || look)), ap });
 const S = (at, set, tr, cam, cast, o = {}) => ({ at, set, tr: tr && tr.split(' ').map((v) => (/^-?\d/.test(v) ? +v : v)), cam, cast, ...o });
 const flip = (t, a, step, n) => Math.min(n - 1, Math.max(0, Math.floor((t - a) / step)));
-const HD = 1.36, ZS = -1.5, ZT = -2.1;      // the duo's head centre; the line people stand on in the shop; on the street
-const queue = (f) => [P('c1', 0.52, f(0), -2.62), P('c2', 0.94, f(1), -2.35), P('c3', -0.7, f(2), -2.5)];
+const HD = 1.36, ZL = -1.95;      // the duo's head centre; the line people stand on
+const C = (x, y, z, d0, d1, dx = 0.12, fov = 45, up = 0.24) => ({ a: V(x - dx * 1.6, y + up, z + d0), b: V(x + dx * 0.7, y + up * 0.7, z + d1), look: V(x, y, z), fov, focus: V(x, y + 0.08, z), ap: 0.006 });      // look at a point, drift from d0 to d1 away
+const D = (x, y) => typeof x === 'function' ? x : () => x; void D;
+const FAM = (f, x = [-0.84, -0.3, 0.3, 0.84], z = [-2.3, -2.05, -2.05, -2.3], y) => ['bro', 'dad', 'mom', 'gf'].map((id, i) => P(id, x[i], f(i, id), z[i], y ? y(i) : 0));
+const party = (i) => ({ expr: 'laugh', arms: ['up', 'dance', 'clap', 'wave'][i], gaze: [1, 0, 0, -1][i], bob: true });
+const hop = (a, h = 0.9) => (tl, t) => -h * (1 - backOut(seg(t, a, a + 0.26)));      // comes up from below the frame edge
+const TOTAL = 64.2;
 
 const SHOTS = [
   // ================= HOOK
-  // "My client locked me out"
-  S(0, 'street', null, mv([-0.12, 1.34, 0.55], [0.03, 1.26, 0.12], [0, 1.12, ZT], 44, [0, 1.2, ZT]), [P('himWork', -0.6, (tl, t) => ({ expr: t < 0.55 ? 'shock' : 'scream', gaze: 1, arms: t < 0.55 ? 'give' : 'cheeks' }), ZT), P('boss', 0.6, (tl, t) => ({ expr: 'smug', gaze: -1, arms: 'hips' }), ZT)], { lock: 0.5 }),
-  // "of the entire system"  - straight through the door
-  S(0.94, 'shop', 'push', mv([-0.2, 1.6, 1.2], [0.06, 1.6, 0.5], [0.04, 1.62, -2.7], 50, [0, 1.5, -2.6]), [], { scr: 'happy' }),
-  // "I had spent months building,"
-  S(2.12, 'work', 'pull', mv([-0.18, 1.62, 1.6], [0.04, 1.62, 1.0], [0, 1.5, -2.6], 47, [0, 1.6, -2.6]), [P('himWork', -0.44, (tl, t) => ({ expr: 'grin', gaze: 1, arms: 'point', bob: true }), -2.4)], { board: (t) => board('plan', seg(t, 2.1, 3.15)) }),
-  // "and he thought he had just"
-  S(3.42, 'office', 'whip 1', mv([-0.16, 1.4, 0.6], [0.04, 1.32, 0.1], [0, 1.16, -2.4], 45, [0, 1.2, -2.6]), [P('boss', 0, (tl, t) => ({ expr: 'sly', gaze: 0.6 * Math.sin(t * 3), arms: 'clap' }), -2.68)], { hoard: [0, 0.78, -1.98, 1.2] }),
-  // "saved himself a fortune."
-  S(4.24, 'office', 'push', on(0, -2.68, HA + 0.04, 2.5, 1.85, 0.05, 38), [P('boss', 0, (tl, t) => ({ expr: 'laugh', gaze: 0, arms: 'up', bob: true }), -2.68)], { hoard: [0, 0.78, -1.98, 1.2], rain: 4.3 }),
+  // "I saved money for an entire year"
+  S(0, 'home', null, C(-0.02, 1.34, -2.1, 3.15, 2.8, 0.14, 46, 0.2), [P('himKnit', -0.41, (tl, t) => ({ expr: t < 0.8 ? 'grin' : 'happy', gaze: 1, gazeY: 0.5, arms: 'give', bob: true }), -2.15)], { fx: (t) => { yearB.set(Math.min(12, Math.floor(seg(t, 0.1, 1.55) * 12.6))); jar(t, 0.3, 0.755, -1.62, 1.35, 0.12 + 0.88 * seg(t, 0, 1.6)); } }),
+  // "to take my wife on vacation,"
+  S(1.64, 'lake', 'push', C(0, 1.3, ZL, 2.9, 2.35, -0.14), [P('himShirt', -0.41, { expr: 'happy', gaze: 1, arms: 'up', bob: true }, ZL), P('herFloral', 0.41, { expr: 'happy', gaze: -1, arms: 'clap', bob: true }, ZL)], { fx: (t) => { show('caseA', -0.95, 0, -2.2, 1); show('caseB', 0.98, 0, -2.2, 1); love(t, 1.75, 0, 1.75, -2.0); } }),
+  // "but her family somehow managed"  - the van rolls in
+  S(3.0, 'lake', 'whip 1', C(0.02, 1.2, -1.9, 3.6, 3.1, 0.12, 48, 0.3), [P('himShirt', -0.38, (tl, t) => ({ expr: t < 3.5 ? 'confused' : 'shock', gaze: 1, arms: t < 3.5 ? 'down' : 'cheeks' }), -1.55), P('bro', 0.3, (tl, t) => ({ expr: 'laugh', arms: 'up', gaze: -1, bob: true }), -2.95, (tl) => 0.35), P('mom', 0.85, { expr: 'grin', arms: 'wave', gaze: -1 }, -2.95, () => 0.35)], { fx: (t) => { const k = easeOut(seg(t, 2.9, 3.6)); show('van', 0.62 + 2.4 * (1 - k), 0, -2.55, 0.98, 0, 0.03 * spring(t, 3.55, 5, 7)); } }),
+  // "to turn it into their own holiday."  - big beat
+  S(4.42, 'lake', 'zoom', C(0, 1.42, -2.0, 4.8, 4.25, 0.16, 48, 0.24), [...FAM(party, [-0.76, -0.31, 0.31, 0.76], [-1.9, -1.75, -1.75, -1.9]), P('himShirt', 0, (tl, t) => ({ expr: 'full0', arms: 'down', gaze: 0 }), -2.35, 0.34)], { confetti: [4.9, 0, 1.6, -1.9], fx: (t) => { const k = seg(t, 4.84, 4.92), a = 0.06 * Math.sin(t * 2); if (t < 4.88) show('ours', 0, 2.22, -2.2, 1 - 0.3 * k, a); else show('theirs', 0, 2.22, -2.2, pop(t, 4.86), a, -0.04); show('pile', -1.35, 0, -2.5, 1.1); } }),
   // ================= BUILD
-  // "I had been hired to create"
-  S(5.7, 'shop', 'pull', mv([-0.2, 1.5, 1.35], [0.05, 1.46, 0.9], [0, 1.34, ZS], 46, [0, 1.2, ZS]), [P('himWork', -0.5, { expr: 'grin', gaze: 1, arms: 'give', bob: true }, ZS), P('boss', 0.52, { expr: 'laugh', gaze: -1, arms: 'clap', bob: true }, ZS)], { scr: 'happy', hired: [0, 1.98, -1.75, 6.2] }),
-  // "and maintain a system"  - hands on the gears
-  S(6.86, 'shop', 'push', mv([0.2, 1.3, 0.75], [0.08, 1.26, 0.25], [0.06, 1.2, -2.0], 46, [0, 1.15, -1.8]), [P('himWork', -0.28, (tl, t) => ({ expr: t < 7.5 ? 'happy' : 'grin', gaze: 1, arms: 'point', bob: true }), -1.72)], { scr: 'happy', fast: 1 }),
-  // "for his business."
-  S(7.86, 'street', 'pull', mv([-0.2, 1.75, 1.7], [0.04, 1.88, 2.15], [0, 1.86, -2.6], 50, [0, 1.5, -2.5]), [P('boss', 0, { expr: 'grin', gaze: 0, arms: 'up', bob: true }, -2.45), ...queue((i) => ({ expr: 'laugh', arms: ['up', 'clap', 'wave'][i], gaze: [-1, -1, 1][i], bob: true }))]),
-  // "I put in countless hours"  - the clock spins, the mugs pile up
-  S(8.64, 'work', 'whip -1', mv([1.15, 1.72, 1.15], [0.92, 1.7, 0.75], [0.92, 1.56, -2.4], 47, [0.7, 1.4, -2.3]), [P('himWork', 0.62, (tl, t) => ({ expr: t < 9.4 ? 'neutral' : 'tired', gaze: 0, gazeY: 1, arms: 'hold' }), -2.2)], { board: () => board('plan', 1), lap: [0.62, 0.74, -1.7], mugs: [0.18, 0.74, -1.6, 8.75], clock: [8.7, 10.2] }),
-  // "making sure everything worked properly,"  - along the belt
-  S(9.92, 'shop', 'push', mv([-0.3, 1.2, -0.35], [1.5, 1.3, 0.05], [0.05, 0.92, -2.12], 50, [0.8, 0.9, -2.12], 0.005, [1.6, 1.08, -2.12]), [P('himWork', (tl) => 0.75 + tl * 0.6, { expr: 'grin', gaze: -0.6, gazeY: 1, arms: 'read' }, -2.6)], { scr: 'happy', fast: 1 }),
-  // "fixing problems,"
-  S(11.64, 'shop', 'whip -1', mv([-0.3, 1.5, 1.15], [-0.06, 1.46, 0.75], [-0.02, 1.4, -2.4], 46, [0, 1.4, -2.4]), [P('himWork', -0.34, (tl, t) => ({ expr: 'full0', gaze: 1, arms: Math.sin(t * 22) > 0 ? 'point' : 'give', sweat: true }), -1.75)], { scr: 'worry', steam: [0.62, 2.2, -2.3], shakeS: 0.5, alarm: 1 }),
-  // "and keeping things running."
-  S(12.5, 'shop', 'push', mv([-0.1, 1.5, 1.75], [0.06, 1.46, 1.3], [0, 1.4, -1.7], 45, [0, 1.3, ZS]), [P('himWork', -0.36, (tl, t) => ({ expr: 'laugh', gaze: 0.4, arms: 'guns', bob: true }), ZS)], { scr: 'happy', fast: 1, running: [0.33, 1.2, -1.6, 12.98], stars: [0.36, 1.22, -1.7, 13.0] }),
-  // "But when it came time to settle things,"
-  S(13.46, 'office', 'pull', mv([-0.35, 1.48, 1.85], [-0.05, 1.42, 1.45], [-0.06, 1.2, -2.2], 46, [0, 1.2, -2.3]), [P('himWork', -0.5, (tl, t) => ({ expr: 'grin', gaze: 1, arms: 'give' }), -1.6), P('boss', 0.36, (tl, t) => ({ expr: t < 14.3 ? 'neutral' : 'full0', gaze: -1, arms: 'hold' }), -2.68)], { hoard: [0.55, 0.78, -2.05, 0.8], inv: [-0.09, 1.0, -1.56] }),
-  // "the client suddenly became difficult."  - big beat
-  S(15.2, 'office', 'zoom', on(0.3, -2.68, HA + 0.02, 1.95, 1.5, 0.05, 36, 0), [P('boss', 0.3, (tl, t) => ({ expr: t < 15.55 ? 'full0' : 'squint', gaze: -0.6, arms: t < 15.55 ? 'hold' : 'cross' }), -2.68)], { hoard: [0.55, 0.78, -2.05, 0.8] }),
-  // "He started questioning my work,"
-  S(16.82, 'shop', 'pull', mv([0.12, 1.46, 1.3], [-0.06, 1.42, 0.8], [0, 1.26, ZS], 45, [0, 1.2, ZS]), [P('boss', 0.5, (tl, t) => ({ expr: 'angry', gaze: -1, arms: Math.sin(t * 9) > -0.2 ? 'point' : 'hips', talk: true }), ZS), P('himWork', -0.5, (tl, t) => ({ expr: 'confused', gaze: 1, arms: 'shrug' }), ZS)], { scr: 'sad', qs: 17.2 }),
-  // "delaying payments,"  - pay day keeps moving
-  S(18.22, 'office', 'push', mv([-0.05, 1.3, 0.3], [0.03, 1.24, 0.02], [0, 1.17, -1.95], 47, [0, 1.17, -1.95], 0.004), [], { cal: [18.3, 0.24, 5] }),
-  // "and acting as though I was no longer needed."
-  S(19.24, 'street', 'pull', mv([0.2, 1.42, 1.5], [-0.03, 1.36, 1.1], [0, 1.14, ZT], 46, [0, 1.1, ZT]), [P('himWork', -0.4, (tl, t) => ({ expr: t < 20.2 ? 'full0' : 'sad', gaze: t < 20.2 ? 0 : 0.6, arms: 'down' }), -2.18, (tl) => 0.2 + 1.1 * Math.max(0, 1 - tl / 0.4) ** 2), P('boss', 0.55, (tl, t) => ({ expr: 'smug', gaze: t < 20.2 ? -1 : 0.4, arms: 'clap' }), ZT)], { bin: [-0.4, 0, -1.98, 19.66] }),
-  // "Eventually, he removed my access."
-  S(21.02, 'shop', 'push', mv([-0.12, 1.74, 0.1], [0.02, 1.69, -0.22], [0, 1.6, -2.48], 47, [0, 1.68, -2.48], 0.003), [], { access: [21.1, 22.0, 22.32] }),
-  // "He clearly believed that once he changed"
-  S(23.08, 'office', 'pull', mv([-0.2, 1.45, 0.45], [0.05, 1.36, 0.0], [0, 1.16, -2.3], 44, [0, 1.2, -2.6]), [P('boss', 0, (tl, t) => ({ expr: t < 23.9 ? 'smug' : 'sly', gaze: 0, gazeY: 1, arms: 'hold', bob: true }), -2.68)], { lap: [0, 0.78, -2.2], hoard: [0.62, 0.78, -2.05, 0.7] }),
-  // "the passwords,"
-  S(24.6, 'shop', 'push', mv([0.1, 1.74, 0.05], [-0.02, 1.69, -0.22], [0, 1.6, -2.48], 47, [0, 1.68, -2.48], 0.003), [], { pwd: [24.55, 25.0, 25.02] }),
-  // "I would have no choice but to walk away."
-  S(25.44, 'street', 'pull', mv([-0.35, 1.4, 1.2], [-0.95, 1.34, 0.85], [-0.3, 1.14, ZT], 46, [-0.6, 1.1, ZT], 0.006, [-1.0, 1.14, ZT]), [P('himWork', (tl) => -0.15 - tl * 0.55, { expr: 'sad', gaze: -1, walk: true, arms: 'down' }, ZT)], { lock: -1 }),
-  // "What he didn't seem to understand"
-  S(27.1, 'shop', 'whip 1', mv([0.2, 1.52, 1.5], [0.02, 1.5, 1.0], [0.04, 1.4, -1.9], 46, [0.1, 1.2, ZS]), [P('boss', 0.36, (tl, t) => ({ expr: t < 28.3 ? 'smug' : 'confused', gaze: t < 28.3 ? 0 : -1, arms: t < 28.3 ? 'cross' : 'eat' }), ZS)], { scr: 'worry', sparks: 1 }),
-  // "was how much of his business depended"
-  S(28.94, 'map', 'pull', mv([-0.22, 1.6, 0.35], [0.03, 1.56, 0.95], [0, 1.27, -2.6], 47, [0, 1.5, -2.5]), [], { nodes: [29.3, 29.5, 29.72, 29.92, 30.1, 30.28] }),
-  // "on the system I had built."
-  S(30.84, 'map', 'push', mv([0.16, 1.44, 0.85], [-0.02, 1.4, 0.45], [0, 1.24, -2.0], 47, [0, 1.3, -1.7]), [P('himWork', 0, (tl, t) => ({ expr: 'smug', gaze: 0, arms: 'cross' }), -1.9, -0.3)], { nodes: [0, 0, 0, 0, 0, 0] }),
-  // "I decided not to get into a pointless argument."
-  S(31.78, 'street', 'pull', mv([0.15, 1.42, 1.1], [-0.05, 1.36, 0.6], [0, 1.18, ZT], 45, [0, 1.2, ZT]), [P('boss', 0.52, (tl, t) => ({ expr: 'scream', gaze: -1, arms: t % 0.5 < 0.25 ? 'fists' : 'up', talk: true }), ZT), P('himWork', -0.52, (tl, t) => ({ expr: t < 33.0 ? 'bored' : 'smug', gaze: t < 33.0 ? 1 : -0.3, arms: t < 33.0 ? 'down' : 'wave' }), ZT)], { lock: -1, steam: [0.52, 1.4, ZT - 0.02] }),
+  // "My wife and I had planned"
+  S(6.03, 'home', 'pull', C(0, 1.3, -2.1, 2.9, 2.4), [P('himKnit', -0.41, { expr: 'grin', gaze: 1, gazeY: 1, arms: 'point', bob: true }, -2.15), P('her', 0.41, { expr: 'happy', gaze: -1, gazeY: 1, arms: 'clap', bob: true }, -2.15)], { fx: () => { yearB.set(12); planB.set(0); show('plan', 0, 0.95, -1.6, 0.52); jar(9, -0.55, 0.755, -1.55, 0.7, 1); } }),
+  // "a peaceful week away at a cabin near a lake."
+  S(7.02, 'home', 'push', C(0, 1.24, -1.5, 2.15, 1.88, 0.05, 46, 0.12), [], { fx: (t) => { planB.set(seg(t, 7.15, 8.5)); show('plan', 0, 1.36, -1.5, 1, 0.05 * Math.sin(t)); } }),
+  // "No work,"  - straight into the lake
+  S(9.02, 'lake', 'pull', C(-0.05, 1.3, ZL, 2.5, 2.1, 0.1), [P('himShirt', -0.18, (tl, t) => ({ expr: t < 9.3 ? 'smug' : 'happy', gaze: 0.8, arms: t < 9.28 ? 'give' : 'up', shades: 1 }), ZL)], { fx: (t) => { const q = clamp((t - 9.2) / 0.5); show('lap', lerp(0.22, 0.75, q), lerp(1.05, 0.1, q) + 1.3 * q * (1 - q) * 2, lerp(-1.85, -5.6, q), q < 1 ? 1.15 : 0, q * 9, q * 5); splash(t, 9.7, 0.75, 0.1, -5.6); } }),
+  // "no responsibilities,"
+  S(9.76, 'lake', 'whip 1', C(0.05, 1.32, ZL, 2.5, 2.1, 0.1), [P('herFloral', 0.12, (tl, t) => ({ expr: 'laugh', gaze: 0, arms: 'dance', shades: 1, bob: true }), ZL)], { stars: [0.12, 1.5, -2.05, 9.95] }),
+  // "just the two of us."
+  S(10.84, 'dusk', 'push', C(0, 1.34, ZL, 2.7, 2.2, 0.1, 43), [P('himShirt', -0.3, { expr: 'smug', gaze: 1, arms: 'down' }, ZL), P('herFloral', 0.3, { expr: 'neutral', gaze: -1, arms: 'down' }, ZL - 0.02)], { fx: (t) => love(t, 10.95, 0, 1.75, -2.1) }),
+  // "Everything was booked and paid for"
+  S(11.92, 'home', 'push', C(0, 1.2, -1.5, 2.15, 1.88, 0.05, 46, 0.12), [], { stampT: 12.92, fx: (t) => { bookB.set(seg(t, 12.88, 12.98), 1); show('book', 0, 1.34, -1.5, 1, 0.04 * Math.sin(t)); } }),
+  // "when my wife mentioned that her parents might want"
+  S(13.26, 'home', 'pull', C(0, 1.3, -2.0, 2.85, 2.35, -0.12), [P('himKnit', -0.41, (tl, t) => ({ expr: t < 14.2 ? 'grin' : 'full0', gaze: 1, arms: 'hold' }), -2.15), P('her', 0.41, (tl, t) => ({ expr: t < 14.2 ? 'neutral' : 'awkward', gaze: t < 14.2 ? -1 : 0.6, arms: 'point', talk: true }), -2.15)], { fx: () => yearB.set(12) }),
+  // "to visit for one afternoon."
+  S(14.86, 'home', 'push', C(0, 1.24, -1.5, 2.15, 1.88, -0.05, 46, 0.12), [], { stampT: 15.42, fx: (t) => { weekB.set('one', seg(t, 15.38, 15.6)); show('week', 0, 1.34, -1.5, 1, -0.04 * Math.sin(t)); } }),
+  // "I said that was fine,"
+  S(16.06, 'home', 'pull', C(-0.1, 1.34, -2.1, 2.4, 2.1, 0.08, 44, 0.14), [P('himKnit', -0.1, (tl, t) => ({ expr: 'grin', gaze: 0.7, arms: 'idea', talk: t < 16.9 }), -2.15)], { fx: () => yearB.set(12) }),
+  // "but when we arrived, I discovered"
+  S(17.0, 'lake', 'pull', C(0, 1.28, ZL, 3.4, 3.1, 0.1), [P('himShirt', (tl) => -0.6 + 0.18 * Math.min(1, tl), (tl, t) => ({ expr: t < 17.9 ? 'happy' : 'confused', gaze: t < 17.9 ? 0.4 : 1, walk: tl < 1, arms: 'down' }), ZL), P('herFloral', (tl) => 0.24 + 0.17 * Math.min(1, tl), (tl, t) => ({ expr: t < 17.9 ? 'happy' : 'awkward', gaze: t < 17.9 ? 0 : 1, walk: tl < 1, arms: 'down' }), ZL)], { fx: (t) => { const k = Math.min(1, t - 17.0); show('caseA', -0.2 + 0.18 * k, 0.02 * Math.abs(Math.sin(t * 11)) * (k < 1), -2.15, 1); } }),
+  // "that her parents,"
+  S(18.42, 'lake', 'push', C(-1.5, 1.24, -2.75, 2.4, 2.0, 0.1), [P('dad', -1.8, (tl, t) => ({ expr: 'laugh', gaze: 0.5, arms: 'up', bob: true }), -2.8, hop(18.44, 0.35)), P('mom', -1.18, (tl, t) => ({ expr: 'grin', gaze: 0.5, arms: 'wave' }), -2.8, hop(18.56, 0.35))], { }),
+  // "her brother and his girlfriend"
+  S(19.2, 'lake', 'whip 1', C(0.9, 1.22, -2.5, 2.4, 2.0, 0.1), [P('bro', 0.6, (tl, t) => ({ expr: 'grin', gaze: -0.6, arms: 'guns', bob: true }), -2.55, hop(19.24, 0.35)), P('gf', 1.2, (tl, t) => ({ expr: 'laugh', gaze: -0.6, arms: 'wave' }), -2.55, hop(19.86, 0.35))], { }),
+  // "were all coming."  - big beat
+  S(20.24, 'lake', 'zoom', C(0, 1.22, -2.0, 4.9, 4.4, -0.14, 48, 0.36), [...FAM(party, [-0.9, -0.48, 0.48, 0.9]), P('himShirt', 0, (tl, t) => ({ expr: 'scream', gaze: 0, arms: 'cheeks' }), -1.35)], { fx: () => { show('van', 0.9, 0, -3.1, 0.95, -0.12); show('pile', -1.15, 0, -2.75, 1.5); } }),
+  // "Apparently, my wife had invited them"
+  S(21.5, 'cabin', 'pull', C(0, 1.2, -1.5, 1.6, 1.32, 0.05, 46, 0.1), [], { fx: (t) => { phB.set('inv', seg(t, 21.6, 22.75)); show('phone', 0, 1.3, -1.5, 1.02, 0.06 * Math.sin(t * 1.4)); } }),
+  // "without asking me."
+  S(22.92, 'cabin', 'pull', C(0, 1.32, -1.8, 2.7, 2.35, 0.08, 44), [P('himShirt', -0.41, (tl, t) => ({ expr: t < 23.5 ? 'full0' : 'bored', gaze: t < 23.5 ? 0 : 1, arms: 'down' }), -1.85), P('herFloral', 0.41, (tl, t) => ({ expr: 'awkward', gaze: t < 23.4 ? 0.8 : -0.6, arms: 'shrug' }), -1.85)]),
+  // "I tried to stay positive,"
+  S(24.06, 'cabin', 'push', C(0, 1.38, -1.8, 2.35, 2.05, 0.06, 43, 0.1), [P('himShirt', 0, (tl, t) => ({ expr: t < 24.6 ? 'fake' : 'twitch', gaze: 0, arms: 'idea' }), -1.85), P('mom', -0.62, { expr: 'laugh', gaze: 1, arms: 'dance', bob: true }, -2.4), P('bro', 0.62, { expr: 'laugh', gaze: -1, arms: 'up', bob: true }, -2.4)]),
+  // "but things got worse."
+  S(25.2, 'cabin', 'pull', C(0, 1.2, -1.9, 4.3, 3.85, 0.14, 50, 0.4), [P('bro', -0.78, { expr: 'laugh', gaze: 1, arms: 'dance', bob: true }, -2.0, (tl) => 0.1 * Math.abs(Math.sin(tl * 9))), P('mom', -0.36, { expr: 'scream', gaze: 1, arms: 'fists' }, -1.75), P('dad', 0.36, { expr: 'angry', gaze: -1, arms: 'fists' }, -1.75), P('gf', 0.78, { expr: 'laugh', gaze: 0, arms: 'up', bob: true }, -2.0), P('himShirt', 0, { expr: 'tired', gaze: 0, arms: 'down' }, -2.35, 0.1)], { shakeS: 0.5, rainP: 25.25, fx: () => show('pile', -1.35, 0, -2.5, 1.2) }),
+  // "Her brother started complaining about the cabin,"
+  S(26.36, 'cabin', 'push', C(0.05, 1.24, -1.75, 2.8, 2.45, -0.08, 45), [P('bro', 0.14, (tl, t) => ({ expr: t < 27.7 ? 'yuck' : 'angry', gaze: t < 27.1 ? 1 : -1, arms: t < 27.0 ? 'point' : 'shrug', talk: true }), -1.8), P('himShirt', -0.46, { expr: 'bored', gaze: 1, arms: 'cross' }, -2.3)], { fx: (t) => show('onestar', 0.5, 1.72, -1.75, pop(t, 27.7), 0.1 * Math.sin(t * 2), 0.08) }),
+  // "her mother wanted us to change our plans"
+  S(28.22, 'cabin', 'whip -1', C(0, 1.24, -1.8, 3.1, 2.75, 0.1, 46), [P('mom', 0, (tl, t) => ({ expr: 'grin', gaze: Math.sin(t * 4), arms: 'up', talk: true }), -1.7), P('himShirt', -0.5, { expr: 'tired', gaze: 1, arms: 'down' }, -2.1), P('herFloral', 0.5, { expr: 'grin', gaze: -1, arms: 'clap', bob: true }, -2.1)]),
+  // "every morning,"
+  S(29.48, 'cabin', 'push', C(0, 1.22, -1.5, 2.15, 1.88, 0.05, 46, 0.1), [], { fx: (t) => { const n = flip(t, 29.55, 0.24, 5); momB.set(n); show('momplan', 0, 1.34 + 0.02 * spring(t, 29.55 + n * 0.24, 6, 14), -1.5, 1, 0.04 * Math.sin(t * 2)); } }),
+  // "and her father expected me"
+  S(30.66, 'lake', 'pull', C(0, 1.22, ZL, 2.8, 2.4, -0.12), [P('dad', 0.42, { expr: 'grin', gaze: -1, arms: 'point', talk: true }, ZL), P('himShirt', -0.41, (tl, t) => ({ expr: 'full0', gaze: 1, arms: 'shrug' }), ZL)], { fx: () => show('van', 0.1, 0, -3.0, 0.9) }),
+  // "to drive everyone around."
+  S(31.56, 'road', 'push', C(0, 1.24, -0.6, 4.3, 3.7, 0.16, 46, 0.3), [P('himShirt', -0.42, (tl, t) => ({ expr: t < 32.2 ? 'bored' : 'twitch', gaze: 0, arms: 'down' }), -1.05, (tl, t) => 0.02 + 0.015 * Math.sin(t * 23)), P('dad', 0.42, (tl, t) => ({ expr: 'laugh', gaze: -1, arms: 'point' }), -1.05, (tl, t) => 0.2 + 0.015 * Math.sin(t * 23)), P('mom', -0.68, { expr: 'laugh', arms: 'up', gaze: 1 }, -1.8, (tl, t) => 0.36 + 0.03 * Math.sin(t * 9)), P('bro', 0.02, { expr: 'scream', arms: 'up' }, -1.85, (tl, t) => 0.4 + 0.03 * Math.sin(t * 9 + 2)), P('gf', 0.68, { expr: 'laugh', arms: 'wave', gaze: -1 }, -1.8, (tl, t) => 0.36 + 0.03 * Math.sin(t * 9 + 4))], { fx: (t) => { drive(t); show('van', 0, 0.012 * Math.sin(t * 23), -0.6, 1, 0, 0.008 * Math.sin(t * 7)); } }),
+  // "By the third day,"
+  S(32.84, 'cabin', 'push', C(0, 1.24, -1.5, 2.15, 1.88, 0.05, 46, 0.12), [], { fx: (t) => { weekB.set('three', seg(t, 32.95, 33.6)); show('week', 0, 1.34, -1.5, 1, 0.04 * Math.sin(t)); } }),
+  // "I hadn't spent a single afternoon"  - five on a dock
+  S(33.76, 'dusk', 'pull', C(0, 1.16, -1.9, 5.3, 4.9, 0.16, 46, 0.3), [P('himShirt', -0.9, { expr: 'sad', gaze: 1, arms: 'down' }, -1.9), ...['mom', 'dad', 'bro', 'gf'].map((id, i) => P(id, -0.46 + i * 0.31, { expr: 'laugh', gaze: [-1, 1, -1, 1][i], arms: ['clap', 'up', 'guns', 'clap'][i], bob: true }, i % 2 ? -2.15 : -1.95)), P('herFloral', 0.92, { expr: 'happy', gaze: -1, arms: 'clap', bob: true }, -1.9)]),
+  // "alone with my wife."
+  S(35.14, 'dusk', 'push', C(0, 1.34, ZL, 2.65, 2.3, 0.08, 43), [P('himShirt', -0.41, (tl, t) => ({ expr: t < 35.62 ? 'smug' : 'shock', gaze: 1, arms: 'down' }), ZL), P('herFloral', 0.41, (tl, t) => ({ expr: 'neutral', gaze: -1, arms: 'down' }), ZL), P('mom', 0, { expr: 'laugh', gaze: 0, arms: 'up', bob: true }, -2.2, hop(35.56, 2.0))], { fx: (t) => { if (t < 35.58) love(t, 35.0, 0, 1.75, -2.05); } }),
   // ================= EXPLANATION
-  // "Instead, I kept records of the work I had completed"
-  S(33.84, 'work', 'push', mv([-0.25, 1.7, 1.3], [0.0, 1.68, 0.65], [0.0, 1.54, -3.3], 47, [0, 1.8, -3.2]), [P('himWork', -0.5, (tl, t) => ({ expr: 'sly', gaze: 1, arms: 'point' }), -2.6)], { board: (t) => board('done', seg(t, 34.3, 35.7)) }),
-  // "and the payments that were still outstanding."
-  S(35.98, 'work', 'push', mv([-0.06, 1.78, 0.6], [0.02, 1.8, 0.2], [0, 1.74, -3.3], 47, [0, 1.86, -3.3], 0.003), [], { board: (t) => board('owed', seg(t, 36.24, 36.4), seg(t, 36.52, 36.68), seg(t, 36.88, 37.04)) }),
-  // "I pursued the dispute"  - she takes the case
-  S(37.84, 'law', 'pull', mv([-0.3, 1.62, 1.35], [0.0, 1.56, 0.9], [0, 1.36, -2.0], 47, [0, 1.3, -2.1]), [P('herSuit', 0.42, (tl, t) => ({ expr: t < 38.5 ? 'neutral' : 'smug', gaze: -1, arms: 'read' }), -2.15), P('himWork', -0.44, { expr: 'grin', gaze: 1, arms: 'give' }, -2.15)], { files: [0.0, 0.74, -1.78, 37.9] }),
-  // "through the proper channels"  - stamped
-  S(38.98, 'law', 'push', mv([-0.02, 1.42, -0.88], [-0.04, 1.36, -1.0], [-0.05, 0.76, -1.45], 44, [-0.05, 0.76, -1.45], 0.003), [], { stamp: 39.42 }),
-  // "rather than risking damage to his business."
-  S(39.98, 'law', 'pull', on(0.42, -2.15, HD, 2.15, 1.65, 0.08, 38), [P('herSuit', 0.42, (tl, t) => ({ expr: t < 40.7 ? 'judge' : 'grin', gaze: -0.4, arms: t < 40.7 ? 'cross' : 'idea' }), -2.15), P('himWork', -0.44, { expr: 'smug', gaze: 1, arms: 'clap' }, -2.3)]),
+  // "I finally told her"
+  S(36.16, 'cabin', 'push', C(0, 1.32, -1.8, 2.75, 2.35, 0.1, 44), [P('himShirt', -0.41, (tl, t) => ({ expr: 'squint', gaze: 1, arms: 'give', talk: true }), -1.85), P('herFloral', 0.41, { expr: 'neutral', gaze: -1, arms: 'down' }, -1.85)]),
+  // "that this wasn't the vacation I had paid for."
+  S(36.98, 'cabin', 'push', C(0, 1.2, -1.5, 2.15, 1.88, -0.05, 46, 0.12), [], { stampT: 38.24, fx: (t) => { bookB.set(seg(t, 38.2, 38.3), t < 37.5 ? 1 : 2); show('book', 0, 1.34, -1.5, 1, 0.04 * Math.sin(t)); } }),
+  // "She got defensive and said"
+  S(38.8, 'cabin', 'pull', C(0.1, 1.34, -1.8, 2.6, 2.1, -0.1, 43), [P('herFloral', 0.36, (tl, t) => ({ expr: t < 39.3 ? 'shock' : 'angry', gaze: -1, arms: t < 39.3 ? 'down' : 'hips', talk: t > 39.6 }), -1.8), P('himShirt', -0.5, { expr: 'full0', gaze: 1, arms: 'down' }, -1.9)]),
+  // "I was being selfish"
+  S(39.84, 'cabin', 'push', C(0.2, 1.36, -1.8, 2.3, 2.05, 0.05, 44, 0.12), [P('herFloral', 0.2, { expr: 'angry', gaze: -0.7, arms: 'point', talk: true }, -1.8)], { fx: (t) => show('selfish', 0.2, 1.93, -1.75, pop(t, 40.2) * 0.62, 0.06 * Math.sin(t * 3), 0.06) }),
+  // "because her family simply wanted to spend time together."
+  S(40.9, 'cabin', 'pull', C(0, 1.18, -1.9, 4.7, 4.3, 0.14, 47, 0.32), FAM((i) => ({ expr: i % 2 ? 'grin' : 'laugh', gaze: 0, arms: ['guns', 'hips', 'clap', 'wave'][i] }), [-0.8, -0.29, 0.29, 0.8], [-1.95, -1.8, -1.8, -1.95]), { flashT: 42.12 }),
+  // "I reminded her that we had"
+  S(42.62, 'cabin', 'whip -1', C(0, 1.32, -1.8, 2.75, 2.35, 0.1, 44), [P('himShirt', -0.41, (tl, t) => ({ expr: 'sad', gaze: 1, arms: 'read', talk: true }), -1.8), P('herFloral', 0.41, { expr: 'judge', gaze: -1, arms: 'cross' }, -1.85)], { fx: () => { usB.set(0); show('usplan', -0.42, 0.82, -1.62, 0.4); } }),
+  // "specifically planned this trip for ourselves."
+  S(43.86, 'cabin', 'push', C(0, 1.24, -1.5, 2.15, 1.88, 0.05, 46, 0.12), [], { stampT: 45.3, fx: (t) => { usB.set(seg(t, 45.26, 45.36)); show('usplan', 0, 1.34, -1.5, 1, 0.04 * Math.sin(t)); } }),
+  // "She went quiet,"  - silence
+  S(46.1, 'cabin', 'pull', C(0.05, 1.38, -1.8, 2.4, 2.1, 0.04, 42, 0.08), [P('herFloral', 0.05, (tl, t) => ({ expr: t < 46.6 ? 'full0' : 'sad', gaze: t < 46.6 ? 0 : 0.8, gazeY: t < 46.6 ? 0 : 0.6, arms: 'down' }), -1.8)]),
+  // "then told me that I should have expected her family"
+  S(47.02, 'cabin', 'pull', C(0, 1.32, -1.8, 2.75, 2.35, -0.1, 44), [P('himShirt', -0.41, (tl, t) => ({ expr: 'full0', gaze: 1, arms: 'down' }), -1.85), P('herFloral', 0.41, (tl, t) => ({ expr: 'judge', gaze: -1, arms: t < 48.2 ? 'cross' : 'shrug', talk: true }), -1.85)]),
+  // "to come because they were always part of our lives."  - they rise from behind the sofa
+  S(48.6, 'cabin', 'push', C(-0.42, 1.12, -2.7, 4.1, 3.7, 0.12, 46, 0.3), [P('mom', -1.12, { expr: 'laugh', gaze: 1, arms: 'wave' }, -3.0, (tl, t) => -1.9 + 1.9 * backOut(seg(t, 48.95, 49.2)) - 0.02), P('dad', -0.66, { expr: 'grin', gaze: 0, arms: 'down' }, -3.0, (tl, t) => -1.9 + 1.9 * backOut(seg(t, 49.3, 49.55)) - 0.02), P('bro', -0.18, { expr: 'laugh', gaze: 0, arms: 'down' }, -3.0, (tl, t) => -1.9 + 1.9 * backOut(seg(t, 49.62, 49.87)) - 0.02), P('gf', 0.28, { expr: 'grin', gaze: -1, arms: 'wave' }, -3.0, (tl, t) => -1.9 + 1.9 * backOut(seg(t, 49.95, 50.2)) - 0.02)]),
+  // "That evening, I booked myself"
+  S(50.76, 'night', 'pull', mv([-0.2, 1.5, 1.4], [0.35, 1.44, 1.1], [-0.05, 1.24, ZL], 46, [0.2, 1.24, ZL], 0.006, [0.4, 1.24, ZL]), [P('himShirt', (tl) => -0.2 + tl * 0.45, { expr: 'sad', gaze: 1, walk: true, arms: 'down' }, ZL)], { fx: (t) => show('caseA', -0.62 + (t - 50.76) * 0.45, 0.02 * Math.abs(Math.sin(t * 11)), -1.9, 1) }),
+  // "a separate hotel room"
+  S(51.86, 'hotel', 'push', C(0, 1.26, -1.15, 3.2, 2.9, 0.12, 47, 0.26), [P('himShirt', 0, (tl, t) => ({ expr: t < 52.3 ? 'tired' : 'neutral', gaze: 0, arms: 'down' }), -1.15)], { fx: () => show('caseA', 0.48, 0, -1.1, 1) }),
+  // "and told her I needed some space."
+  S(52.82, 'hotel', 'push', C(0, 1.16, -2.75, 2.7, 2.2, 0.1, 45, 0.24), [P('himPj', 0, (tl, t) => ({ expr: t < 53.5 ? 'sad' : 'tired', gaze: 0, arms: 'cross', talk: t < 53.9 }), -2.72, -0.12)]),
   // ================= PAYOFF
-  // "The client had wanted to get rid of me without paying."
-  S(41.5, 'office', 'whip 1', mv([-0.2, 1.42, 0.7], [0.05, 1.34, 0.1], [0, 1.14, -2.4], 46, [0, 1.2, -2.6]), [P('boss', 0, (tl, t) => ({ expr: 'laugh', gaze: 0, arms: Math.floor(t * 3.4) % 2 ? 'dance' : 'up', bob: true }), -2.68, (tl) => 0.05 * Math.abs(Math.sin(tl * 9)))], { hoard: [0, 0.78, -1.98, 1.35], rain: 41.6 }),
-  // "Instead, he created"
-  S(43.62, 'shop', 'push', mv([-0.15, 1.52, 1.4], [0.04, 1.5, 0.95], [0.04, 1.42, -2.0], 46, [0, 1.3, ZS]), [P('boss', 0.36, (tl, t) => ({ expr: 'shock', gaze: -1, arms: 'cheeks', sweat: true }), ZS)], { scr: 'alarm', alarm: 1, steam: [0.0, 2.6, -2.4], shakeS: 0.8, fast: 2 }),
-  // "a much bigger problem"  - big beat
-  S(44.62, 'shop', 'zoom', mv([0.1, 1.5, 1.2], [-0.02, 1.42, 0.85], [0, 1.18, ZS], 47, [0, 1.1, ZS]), [P('boss', 0, (tl, t) => ({ expr: 'scream', gaze: 0, arms: 'up', sweat: true }), ZS - 0.1)], { scr: 'alarm', alarm: 1, steam: [0.0, 2.6, -2.4], shakeS: 0.6, fast: 3, flood: [44.5, 0, ZS - 0.32, 0.92, 1.0, 0.5, 0.0035, 0.36] }),
-  // "for himself."
-  S(45.54, 'street', 'pull', mv([0.15, 1.6, 1.1], [-0.02, 1.62, 1.6], [0, 1.56, -2.5], 50, [0, 1.5, -2.5]), [P('himWork', -0.44, (tl, t) => ({ expr: 'shock', gaze: -1, arms: 'down' }), ZT), P('herSuit', 0.44, (tl, t) => ({ expr: 'judge', gaze: 1, arms: 'cross' }), ZT)], { lock: -1, full: 1, flood: [43.4, 0, -2.75, 0.5, 1.0, 0.25] }),
-  // "Would you have handled the situation differently?"
-  S(46.5, 'street', 'push', mv([-0.12, 1.5, 0.75], [0.03, 1.4, 0.2], [0, 1.3, ZT], 45, [0, 1.3, ZT]), [P('himWork', -0.44, (tl, t) => ({ expr: t < 47.3 ? 'grin' : 'smug', gaze: 0, arms: t < 47.3 ? 'give' : 'shrug', talk: t < 47.98 })), P('herSuit', 0.44, (tl, t) => ({ expr: t < 47.3 ? 'neutral' : 'smug', gaze: 0, arms: 'cross' }))].map((c) => { c[2] = ZT; return c; }), { lock: -1, full: 1, flood: [43.4, 0, -2.75, 0.5, 1.0, 0.25] }),
+  // "Now she's telling everyone"
+  S(54.26, 'cabin', 'whip -1', C(0, 1.2, -1.8, 3.9, 3.5, 0.14, 47, 0.3), [P('herFloral', 0, (tl, t) => ({ expr: 'scream', gaze: Math.sin(t * 5), arms: 'up', talk: true }), -1.55), P('mom', -0.62, { expr: 'shock', gaze: 1, arms: 'cheeks' }, -2.0), P('dad', 0.62, { expr: 'shock', gaze: -1, arms: 'cheeks' }, -2.0)]),
+  // "that I abandoned her on vacation."
+  S(55.1, 'cabin', 'push', C(0, 1.2, -1.5, 1.6, 1.32, -0.05, 46, 0.1), [], { fx: (t) => { phB.set('left', seg(t, 55.15, 56.25)); show('phone', 0, 1.3, -1.5, 1.02, -0.06 * Math.sin(t * 1.4)); } }),
+  // "Her parents think I'm ungrateful,"
+  S(56.4, 'cabin', 'pull', C(0, 1.18, -1.8, 2.55, 2.15, 0.1, 44, 0.2), [P('dad', -0.36, (tl, t) => ({ expr: 'angry', gaze: 0.4, arms: 'fists' }), -1.85), P('mom', 0.36, (tl, t) => ({ expr: 'angry', gaze: -0.3, arms: 'hips', talk: true }), -1.85)]),
+  // "and her brother says I'm controlling."
+  S(57.98, 'cabin', 'whip 1', C(0.05, 1.18, -1.8, 2.55, 2.15, 0.1, 44, 0.2), [P('bro', -0.28, (tl, t) => ({ expr: 'sly', gaze: 0, arms: 'point', talk: true }), -1.8), P('gf', 0.4, (tl, t) => ({ expr: 'squint', gaze: -1, arms: 'cross' }), -1.9)]),
+  // "But I have one question."
+  S(59.46, 'hotel', 'whip -1', C(0, 1.2, -2.75, 2.7, 2.4, 0.08, 44, 0.2), [P('himPj', 0, (tl, t) => ({ expr: t < 60.0 ? 'tired' : 'neutral', gaze: 0, arms: t < 60.0 ? 'down' : 'idea', talk: t < 60.45 }), -2.72, -0.12)]),
+  // "Was I really wrong for wanting"
+  S(60.84, 'hotel', 'push', C(0, 1.26, -2.75, 2.4, 2.15, 0.05, 42, 0.1), [P('himPj', 0, (tl, t) => ({ expr: 'sad', gaze: 0, arms: 'shrug', talk: true }), -2.72, -0.12)]),
+  // "one holiday with just my wife?"  - and they are back
+  S(61.96, 'dusk', 'pull', C(0, 1.3, ZL, 3.5, 3.3, 0.08, 45), [P('himShirt', -0.36, (tl, t) => ({ expr: t < 63.3 ? 'smug' : 'full0', gaze: t < 63.3 ? 1 : 0, arms: 'down' }), ZL), P('herFloral', 0.36, (tl, t) => ({ expr: 'happy', gaze: -1, arms: 'down' }), ZL), P('dad', -0.74, { expr: 'laugh', gaze: 1, arms: 'up' }, -2.3, (tl, t) => hop(63.34, 2.0)(tl, t) + (t > 63.34 ? 0.5 * Math.abs(Math.sin((t - 63.34) * 6.5)) : 0)), P('mom', 0.0, { expr: 'laugh', gaze: 0, arms: 'up' }, -2.4, hop(63.44, 2.0)), P('bro', 0.76, { expr: 'laugh', gaze: -1, arms: 'up' }, -2.3, (tl, t) => hop(63.54, 2.0)(tl, t) + (t > 63.54 ? 0.5 * Math.abs(Math.sin((t - 63.54) * 6.5)) : 0))], { fx: (t) => { if (t < 63.3) love(t, 62.1, 0, 1.75, -2.1); } }),
 ];
-export const total = 48.8;
+export const total = TOTAL;
 for (const s of SHOTS) { const front = s.cast.filter((c) => typeof c[1] === 'number' && typeof c[2] === 'number'); if (s.cam.on || s.cast.length > 3 || front.length < 2 || s.cast.length !== front.length) continue; const zf = Math.max(...front.map((c) => c[2])), xs = front.filter((c) => zf - c[2] < 0.12 || (zf - c[2] < 0.22 && c[0].startsWith('hub'))).map((c) => c[1]); if (xs.length < 2) continue;
   const x0 = Math.min(...xs), x1 = Math.max(...xs), D = (x1 - x0 + 0.58) / (2 * Math.tan(s.cam.fov * Math.PI / 360) * W / H), near = Math.min(s.cam.a.z, s.cam.b.z) - zf, add = D - near; if (add > 0) { s.cam.a.z += add; s.cam.b.z += add; } const dx = (x0 + x1) / 2 - s.cam.look.x; s.cam.look.x += dx; s.cam.a.x += dx; s.cam.b.x += dx; }
 SHOTS.forEach((s, i) => { s.t0 = s.at; s.dur = (SHOTS[i + 1]?.at ?? total) - s.at; s.mood ??= 'day'; });
@@ -145,37 +178,19 @@ const moodAt = (s, t) => R(s.mood, t - s.t0, t);
 
 
 // ---------- props for the shot ----------
+function love(t, t0, x, y, z) { hearts.forEach((m, i) => { const q = t - t0 - i * 0.13, k = clamp(q / 1.3); m.visible = q > 0 && k < 1; if (!m.visible) return; m.position.set(x + (hash(i * 3) - 0.5) * 0.9 + 0.05 * Math.sin(q * 5 + i), y - 0.25 + 0.75 * k, z); m.scale.setScalar(Math.max(0.01, backOut(clamp(q / 0.25)) * (1 - seg(k, 0.75, 1)) * (0.6 + 0.5 * hash(i)))); }); }
+function splash(t, t0, x, y, z) { splashes.forEach((m, i) => { const q = t - t0; m.visible = q > 0 && q < 0.7; if (!m.visible) return; const a = i * 0.7, r = q * (0.6 + 0.8 * hash(i)); m.position.set(x + Math.cos(a) * r, y + q * (3 + 2 * hash(i * 3)) - 6.5 * q * q, z + Math.sin(a) * r * 0.5); m.scale.setScalar(2.2); }); }
 function dress(s, t) {
   for (const k in SETS) SETS[k].g.visible = k === s.set;
   for (const k in DYN) DYN[k].visible = false;
   disL.forEach((l) => { l.intensity = 0; });
-  if (s.set === 'shop') {
-    const fast = s.fast ?? 0.6; belt(t, 0.45 + 0.35 * fast); gears.forEach((g) => { g.rotation.z = g.userData.v * t * (1.2 + 1.6 * fast) + (s.scr === 'worry' ? 0.12 * Math.sin(t * 40) : 0); });
-    if (s.access) screen('access', seg(t, s.access[0], s.access[1]), t >= s.access[2] ? Math.max(0.03, seg(t, s.access[2], s.access[2] + 0.12)) : 0);
-    else if (s.pwd) screen('pwd', seg(t, s.pwd[0], s.pwd[1]), seg(t, s.pwd[2], s.pwd[2] + 0.16));
-    else screen(s.scr, s.scr === 'alarm' ? (Math.sin(t * 16) > 0 ? 1 : 0) : 0);
-    const red = s.scr === 'alarm' || s.alarm, b = 0.5 + 0.5 * Math.sin(t * 16); lampM.forEach((m, i) => { const on = Math.sin(t * 6 - i * 1.1) > -0.2; if (red) m.color.setRGB(on ? 2 : 0.5, 0.1, 0.08); else if (s.scr === 'worry' || s.scr === 'sad') m.color.setRGB(on ? 1.7 : 0.4, on ? 1.1 : 0.25, 0.1); else m.color.setRGB(0.1, on ? 1.5 : 0.4, 0.3); });
-    beacon.material.color.setRGB(red ? 0.6 + 2 * b : 0.35, 0.06, 0.06); if (red) { disL[0].color.set(0xff3020); disL[0].intensity = 1.0 + 3.2 * b; disL[0].position.set(0.6, 2.4, -1.9); }
-  }
-  winM.forEach((m) => { m.material.map = winT[s.full ? 1 : 0]; }); doorIn.visible = !!s.full;
-  if (s.lock !== undefined) { const k = s.lock < 0 ? 1 : smooth(seg(t, s.lock - 0.1, s.lock)), j = s.lock > 0 ? spring(t, s.lock, 9, 10) : 0; padlock(k, 0, (s.full ? 0.98 : 1.14) + 0.03 * j, -2.96, s.full ? 0.9 : 1.25); lockG.rotation.z = 0.12 * j; }
-  if (s.board) s.board(t);
-  if (s.hoard) { const [x, y, z, k] = s.hoard; show('hoard', x, y, z, k); }
-  if (s.cal) { const [a, d, n] = s.cal, i = flip(t, a, d, n), q = clamp((t - a - i * d) / 0.14); drawCal(i); show('cal', 0, 1.17, -1.95, 1); calG.rotation.x = -0.14 * (1 - q); calG.position.y = 1.17 + 0.02 * Math.sin(q * Math.PI); }
-  if (s.inv) show('inv', s.inv[0], s.inv[1] + 0.02 * Math.sin(t * 5), s.inv[2], 1, -0.12, 0.08 * Math.sin(t * 4) - 0.06);
-  if (s.lap) show('lap', ...s.lap, 1);
-  if (s.mugs) { const [x, y, z, a] = s.mugs; show('mugs', x, y, z, 1); DYN.mugs.children.forEach((m, i) => { const k = seg(t, a + i * 0.26, a + i * 0.26 + 0.18); m.visible = k > 0; m.scale.setScalar(Math.max(0.01, backOut(k))); }); }
-  { const k = s.clock ? easeInOut(seg(t, s.clock[0], s.clock[1])) : 0.3, m = 7 * k; hMin.rotation.z = -m * Math.PI * 2; hHour.rotation.z = -(8 + m) / 12 * Math.PI * 2; }
-  for (const n of ['hired', 'running']) if (s[n]) { const [x, y, z, a] = s[n], k = pop(t, a, 0.26); if (t >= a) show(n, x, y + 0.012 * Math.sin(t * 3), z, Math.max(0.01, k), 0.06 * Math.sin(t * 2), -0.05); }
-  if (s.bin) { const [x, y, z, a] = s.bin, j = spring(t, a, 9, 12); show('bin', x, y, z, 1); DYN.bin.scale.set(1.35 * (1 + 0.06 * j), 1.2 * (1 - 0.1 * j), 1.1); }
-  if (s.files) { const [x, y, z, a] = s.files; show('files', x, y, z, 1); DYN.files.children.forEach((m, i) => { const q = clamp((t - a - i * 0.075) / 0.2); m.visible = q > 0; m.position.y = 0.02 + i * 0.043 + 0.7 * (1 - q) ** 2; }); }
-  { const k = s.stamp; cfM.material.map = cfT[k !== undefined ? (t >= k ? 1 : 0) : (t > 39.4 ? 1 : 0)]; if (k !== undefined) { const h = t < k ? 0.34 * (1 - easeOut(seg(t, k - 0.32, k)) ** 3) : 0.55 * smooth(seg(t, k + 0.1, k + 0.4)); show('stamp', CF.x, CF.y + 0.003 + h, CF.z + 0.065 - 0.06 * smooth(seg(t, k + 0.1, k + 0.4)), 1.0, 0.16); } }
-  if (s.set === 'map') mapNodes(t, s.nodes);
-  floodD.vis(false); mound.visible = false; if (s.flood) flood(t, ...s.flood);
-  cashRain.forEach((m, i) => { const q = s.rain !== undefined ? t - s.rain - 0.5 * hash(i * 3) : -1; m.visible = q > 0; if (q <= 0) return; const p = (q * (0.5 + 0.25 * hash(i)) + 0.0) % 1.15; m.position.set((hash(i * 7) - 0.5) * 2.4 + 0.08 * Math.sin(q * 5 + i), 2.75 - p * 2.3, -2.95 + 1.35 * hash(i * 11)); m.rotation.set(q * 4 + i, q * 3 + i * 2, i); });
-  confetti.forEach((m) => { m.visible = false; });
-  stars.forEach((m, i) => { const st = s.stars, q = st ? t - st[3] - 0.03 * (i % 4) : -1; m.visible = q > 0 && q < 0.7; if (!m.visible) return; const a = i / 14 * 6.283 + 0.3, r = 0.28 + 0.34 * easeOut(clamp(q / 0.6)); m.position.set(st[0] + Math.cos(a) * r, st[1] + Math.sin(a) * r * 1.05, st[2]); m.scale.setScalar(Math.max(0.01, Math.sin(Math.PI * clamp(q / 0.7)) * (0.6 + 0.6 * hash(i)))); m.rotation.z = q * 3 + i; });
-  puffs.forEach((m, i) => { m.visible = false; if (s.steam) { const k = (t * 1.3 + i / 12) % 1, sd = i % 2 ? 1 : -1; m.visible = true; m.position.set(s.steam[0] + sd * (0.2 + 0.4 * k), s.steam[1] - 0.12 + 0.3 * k, s.steam[2]); m.scale.setScalar(0.25 + 0.7 * k); m.material.opacity = 0.8 * (1 - k); } });
+  for (const l of [hearts, splashes, stars, puffs, confetti]) l.forEach((m) => { m.visible = false; });
+  waters.forEach((w) => { w.offset.set(0.012 * t, 0.02 * Math.sin(t * 0.7)); });
+  if (s.set === 'cabin') { flames.forEach((m, i) => { m.scale.set(1, 0.75 + 0.35 * Math.abs(Math.sin(t * 7 + i * 1.9)), 1); m.rotation.z = 0.12 * Math.sin(t * 9 + i * 2); }); disL[0].color.set(0xff8a3a); disL[0].intensity = 1.6 + 0.5 * Math.sin(t * 11) * Math.sin(t * 7); disL[0].position.set(1.95, 0.6, -2.6); }
+  if (s.set === 'home') yearB.set(12);
+  if (s.fx) s.fx(t, t - s.t0);
+  if (s.confetti) { const [a, x, y, z] = s.confetti; confetti.forEach((m, i) => { const q = t - a - 0.12 * hash(i * 3); m.visible = q > 0; if (q <= 0) return; m.position.set(x + (hash(i) - 0.5) * 2.6 + 0.1 * Math.sin(q * 4 + i), y + 0.4 + 1.6 * q * (1.1 + hash(i * 7)) - 2.1 * q * q, z + (hash(i * 5) - 0.5) * 1.2); m.rotation.set(q * 7 + i, q * 5 + i * 2, i); }); }
+  stars.forEach((m, i) => { const st = s.stars, q = st ? t - st[3] - 0.03 * (i % 4) : -1; m.visible = q > 0 && q < 0.7; if (!m.visible) return; const a = i / 14 * 6.283 + 0.3, r = 0.34 + 0.34 * easeOut(clamp(q / 0.6)); m.position.set(st[0] + Math.cos(a) * r, st[1] + Math.sin(a) * r * 1.05, st[2]); m.scale.setScalar(Math.max(0.01, Math.sin(Math.PI * clamp(q / 0.7)) * (0.6 + 0.6 * hash(i)))); m.rotation.z = q * 3 + i; });
 }
 
 // ---------- pose the world ----------
@@ -208,7 +223,7 @@ function shoot(t, s, u, k, n) {
   eye.copy(c.a).lerp(c.b, p); lookV.copy(c.look); if (c.lookB) lookV.lerp(c.lookB, p);
   const near = eye.distanceTo(c.focus) < 1.0 ? 0.25 : 1; eye.x += 0.004 * Math.sin(t * 1.3) * near; eye.y += 0.003 * Math.sin(t * 1.7 + 1) * near;
   if (s.shakeS) { const e = 0.012 * s.shakeS; eye.x += e * Math.sin(t * 47); eye.y += e * Math.sin(t * 61 + 1); lookV.y += e * 0.7 * Math.sin(t * 53 + 2); }
-  if (s.stamp !== undefined) { const e = 0.02 * spring(t, s.stamp, 9, 11); eye.y += e; lookV.y += e; }
+  if (s.stampT !== undefined) { const e = 0.02 * spring(t, s.stampT, 9, 11); eye.y += e; lookV.y += e; }
   const tr = transAt(s, t); camera.fov = c.fov * tr.fov;
   if (tr.push) { const fw = lookV.clone().sub(eye).normalize(); eye.addScaledVector(fw, tr.push); lookV.addScaledVector(fw, tr.push); }
   camera.position.copy(eye); camera.up.set(0, 1, 0); camera.lookAt(lookV); if (tr.yaw) camera.rotateY(-tr.yaw);
@@ -224,7 +239,7 @@ function shoot(t, s, u, k, n) {
 function jitterKey(s, k, n) { const j = n > 1 ? 0.3 : 0; key.position.set(keyP.x + (halton(k + 1, 11) - 0.5) * j, keyP.y, keyP.z + (halton(k + 1, 13) - 0.5) * j); }
 
 // ---------- captions: 1-3 words at a time from the real word timings, each word pops in as it is spoken ----------
-const KEYWORDS = new Set('client locked system months building thought fortune hired maintain business countless hours everything worked fixing problems running settle suddenly difficult questioning delaying payments acting needed removed access believed passwords choice walk understand depended built argument records completed outstanding dispute proper channels damage paying bigger problem handled differently'.split(' '));
+const KEYWORDS = new Set('saved entire year wife vacation family holiday planned peaceful cabin lake work responsibilities two booked paid parents afternoon fine arrived brother girlfriend coming invited asking positive worse complaining mother plans morning father drive third single alone finally defensive selfish together reminded specifically ourselves quiet expected always lives evening hotel space telling everyone abandoned ungrateful controlling question wrong wanting just'.split(' '));
 const CHUNKS = [];
 { let cur = [];
   for (const w of WORDS) { cur.push(w); if (cur.length >= 3 || /[.,!?:…]$/.test(w[0])) { CHUNKS.push(cur); cur = []; } }
