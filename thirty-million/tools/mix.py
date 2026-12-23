@@ -12,6 +12,11 @@ def db(x): return 10 ** (x / 20)
 N = int(TOTAL * SR)
 voice = load(f'{D}/voice.wav')[:N]
 voice = np.pad(voice, ((0, N - len(voice)), (0, 0)))
+# level ride: the ElevenLabs take gets quieter towards the end, so a slow gain curve (8 s windows, every 2 s) keeps the voice at one level (no pitch or speed change)
+_w = np.sqrt((voice[:N // 960 * 960].reshape(-1, 960, 2) ** 2).mean((1, 2))); _t = (np.arange(len(_w)) + 0.5) * 0.02
+def _lev(c): s = _w[np.abs(_t - c) < 4]; s = s[s > s.max() * 0.05]; return np.sqrt((s ** 2).mean())
+_c = np.arange(0, len(voice) / SR + 2, 2.0); _l = np.array([_lev(min(c, len(voice) / SR - 1)) for c in _c]); _ref = np.sqrt((_l ** 2).mean())
+voice = voice * np.interp(np.arange(N) / SR, _c, np.clip(_ref / _l, db(-6), db(6)))[:, None].astype(np.float32)
 mono = np.abs(voice).mean(1)
 # speech envelope (20 ms windows) for ducking + reference level
 win = 960; env = np.sqrt((mono[:N // win * win].reshape(-1, win) ** 2).mean(1))
