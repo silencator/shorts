@@ -12,6 +12,11 @@ def db(x): return 10 ** (x / 20)
 N = int(TOTAL * SR)
 voice = load(f'{D}/voice.wav')[:N]
 voice = np.pad(voice, ((0, N - len(voice)), (0, 0)))
+# level ride: the ElevenLabs take gets quieter towards the end, so a slow gain curve (8 s windows, every 2 s) keeps the voice at one level (no pitch or speed change)
+_w = np.sqrt((voice[:N // 960 * 960].reshape(-1, 960, 2) ** 2).mean((1, 2))); _t = (np.arange(len(_w)) + 0.5) * 0.02
+def _lev(c): s = _w[np.abs(_t - c) < 4]; s = s[s > s.max() * 0.05]; return np.sqrt((s ** 2).mean())
+_c = np.arange(0, len(voice) / SR + 2, 2.0); _l = np.array([_lev(min(c, len(voice) / SR - 1)) for c in _c]); _ref = np.sqrt((_l ** 2).mean())
+voice = voice * np.interp(np.arange(N) / SR, _c, np.clip(_ref / _l, db(-6), db(6)))[:, None].astype(np.float32)
 mono = np.abs(voice).mean(1)
 # speech envelope (20 ms windows) for ducking + reference level
 win = 960; env = np.sqrt((mono[:N // win * win].reshape(-1, win) ** 2).mean(1))
@@ -133,6 +138,7 @@ for t, kind in json.load(open(os.path.join(os.path.dirname(__file__), '..', 'out
     t0 = t - WP
     place(whoosh, max(0, t0), src_from=max(0, -t0), dur=WP + 0.45, gain_db=g, fade_in=0.05, fade_out=0.3)      # its peak lands on the cut
 
+if os.environ.get('VOICE_ONLY'): bus[:] = 0
 mix = voice + bus
 peak = np.abs(mix).max()
 if peak > 0.98: mix *= 0.98 / peak
