@@ -1,7 +1,7 @@
 """Mix voice + music + SFX for the locked-out short.  python3 tools/mix.py  ->  audio/mix_pre.wav
 Levels are relative to the voice's speech RMS. Final loudness (-14 LUFS, -1.5 dBTP) is done with ffmpeg loudnorm."""
 import json, subprocess, numpy as np, os
-SR, TOTAL = 48000, 72.4
+SR, TOTAL = 48000, 48.8
 D = os.path.join(os.path.dirname(__file__), '..', 'audio')
 
 def load(f):
@@ -53,18 +53,17 @@ def bed(x, at, end, src_from, under_db, gap_db, fade_in=0.3, fade_out=0.15):
     bus[i:i + need] += seg * gain[:, None]
 
 S = lambda n: load(f'{D}/sfx/{n}.mp3')
-SFX = {n: S(n) for n in 'pizz tension happy kaching paper growl whoosh hit coins calc amb boing gasp pops deflate sparkle page scratch murmur receipt stamp clink cart pencil'.split()}
+SFX = {n: S(n) for n in 'pizz tension happy whoosh hit lock chain belt kaching pops stamp buzz alarm steam typing boing gasp page sparkle fall ratchet tick scratch steps pencil grumble click bin street coins'.split()}
 whoosh, hit, pops = SFX['whoosh'], SFX['hit'], SFX['pops']
 
-# --- music: playful / tense for the monster / playful / silence before "one detail" / happy ending ---
-bed(SFX['pizz'], 0.0, 6.9, 0.0, -18, -12, fade_in=0.01, fade_out=0.25)
-bed(SFX['tension'], 7.35, 10.0, 0.0, -17, -11, fade_in=0.03, fade_out=0.15)
-bed(SFX['pizz'], 10.0, 26.42, 8.0, -18, -12, fade_in=0.05, fade_out=0.04)          # stops dead on "right?"
-bed(SFX['tension'], 26.9, 39.3, 1.0, -18, -12, fade_in=0.15, fade_out=0.15)
-bed(SFX['pizz'], 39.4, 59.72, 0.0, -18, -12, fade_in=0.03, fade_out=0.04)         # record scratch: the party stops
-bed(SFX['happy'], 61.25, TOTAL, 0.0, -18, -9, fade_in=0.05, fade_out=0.08)
-bed(SFX['amb'], 40.95, 43.95, 5.0, -27, -22, fade_in=0.1, fade_out=0.1); bed(SFX['amb'], 45.6, 49.7, 40.0, -25, -20, fade_in=0.1, fade_out=0.2)
-bed(SFX['murmur'], 53.3, 58.0, 2.0, -23, -17, fade_in=0.1, fade_out=0.15)
+# --- music: playful / sneaky while he turns difficult / quiet when he walks away / playful plan / funky pay-off ---
+bed(SFX['pizz'], 0.0, 15.12, 0.0, -18, -12, fade_in=0.01, fade_out=0.05)            # stops dead on "suddenly"
+bed(SFX['tension'], 16.75, 25.4, 0.0, -18, -12, fade_in=0.05, fade_out=0.3)
+bed(SFX['tension'], 27.1, 31.7, 2.0, -18, -12, fade_in=0.1, fade_out=0.1)
+bed(SFX['pizz'], 33.84, 43.55, 6.0, -18, -12, fade_in=0.03, fade_out=0.04)
+bed(SFX['happy'], 45.5, TOTAL, 0.0, -18, -9, fade_in=0.05, fade_out=0.08)
+for a, b, o in ((0.94, 2.1, 0), (5.7, 7.85, 2), (9.92, 13.4, 5), (16.8, 18.2, 9), (21.0, 23.0, 12), (24.6, 25.4, 3), (27.1, 28.9, 6)): bed(SFX['belt'], a, b, o, -25, -20, fade_in=0.06, fade_out=0.1)
+for a, b, o in ((0.0, 0.94, 2), (7.86, 8.6, 10), (19.24, 21.0, 20), (25.44, 27.1, 30), (31.78, 33.8, 60), (45.54, TOTAL, 80)): bed(SFX['street'], a, b, o, -27, -21, fade_in=0.05, fade_out=0.1)
 
 # --- action sounds (time = when the sound hits) ---
 def onset(x):      # seconds to the loudest 10 ms
@@ -74,50 +73,44 @@ def pop(t, g=-12, which=0): place(pops, t, src_from=[0.0, 0.3, 0.5, 0.66][which 
 def boom(t, g, d=1.2): place(hit, t - HP, src_from=0.0, dur=d + HP, gain_db=g, fade_in=0.0, fade_out=d * 0.5)
 def on(n, t, g, d, lead=0.06):   # the loudest moment of sound n lands on t
     x = SFX[n]; o = onset(x); l = min(lead, o, t); place(x, t - l, src_from=o - l, dur=d + l, gain_db=g, fade_in=min(0.02, l / 2 + 0.001), fade_out=d * 0.5)
-on('paper', 0.15, -18, 0.5); on('kaching', 1.02, -9, 1.2, 0.2)                    # $100,000 a year
-pop(2.75, -14, 1); on('page', 3.45, -13, 0.3); on('paper', 4.2, -12, 0.5)         # bills up, papers apart
-on('page', 5.0, -13, 0.3); on('gasp', 5.75, -13, 0.6, 0.15); on('gasp', 6.35, -14, 0.7, 0.1)
-boom(7.5, -6, 1.0); on('growl', 7.62, -10, 1.6, 0.3); on('paper', 7.9, -13, 0.9); boom(9.22, -8, 0.8)   # the debt monster, $81,000
-on('sparkle', 10.05, -17, 0.8); pop(11.4, -12, 0); pop(11.55, -12, 2)
-boom(13.15, -10, 0.6); on('stamp', 13.12, -8, 0.3); pop(14.0, -13, 1)               # wall between the accounts
-for i in range(7): on('clink' if i % 3 == 0 else 'page', 15.25 + i * 0.18, -17, 0.18, 0.02)
-for i in range(6): on('page', 16.6 + i * 0.2, -14, 0.18, 0.03)                       # cards rain
-boom(16.75, -12, 0.7); on('page', 18.1, -14, 0.3); on('boing', 19.5, -15, 0.5)
-place(SFX['pencil'], 19.95, dur=1.2, gain_db=-11, fade_in=0.02, fade_out=0.1)
-on('cart', 21.6, -18, 0.4); on('stamp', 21.95, -9, 0.3)                             # cash lands
-for t in (22.86, 23.2, 23.48, 23.76): on('calc', t, -9, 0.14, 0.02)
-on('kaching', 24.75, -8, 1.2, 0.15); on('sparkle', 25.35, -15, 0.7)
-on('boing', 26.3, -11, 0.7)                                                         # shades slip, music has stopped
-for i in range(4): on('paper', 28.75 + i * 0.2, -17, 0.2, 0.03)
-boom(29.72, -5, 1.0); on('growl', 29.9, -8, 1.1, 0.25); on('paper', 29.85, -13, 0.7)
-for i, t in enumerate((31.62, 32.48, 33.2, 34.06)): pop(t, -7, i); boom(t + 0.02, -17, 0.5)
-for t in (35.35, 35.95): on('growl', t, -14, 0.3, 0.06); on('stamp', t, -13, 0.2); on('clink', t + 0.02, -18, 0.3)
-on('growl', 36.75, -14, 0.9, 0.2); boom(36.98, -9, 0.7); on('coins', 37.25, -13, 0.9)
-on('page', 38.4, -14, 0.3); on('gasp', 39.05, -15, 0.5, 0.1)
-place(SFX['receipt'], 39.6, dur=1.15, gain_db=-12, fade_in=0.02, fade_out=0.12)
-on('cart', 41.05, -15, 0.9)
-for i in range(9): pop(41.1 + i * 0.1, -16, i)
-on('kaching', 41.68, -10, 1.0, 0.1); on('cart', 42.85, -15, 0.8)
-for i in range(9): on('stamp', 44.2 + i * 0.14, -16, 0.12, 0.02)
-for i in range(7): on('clink', 45.7 + i * 0.12, -15, 0.25, 0.02)
-on('kaching', 46.62, -9, 1.0, 0.1); on('boing', 47.45, -15, 0.5)
-for i in range(20): on('pencil', 48.4 + i * 0.055, -17, 0.045, 0.01)
-for t in (50.2, 50.5, 50.8, 51.05): on('coins', t, -13, 0.3, 0.02)
-on('growl', 51.5, -13, 0.8, 0.15); on('coins', 52.55, -11, 0.8); on('paper', 52.6, -16, 0.6)
-for i, t in enumerate((53.7, 54.0, 55.1, 57.3)): pop(t, -8, i)
-on('gasp', 53.6, -16, 0.6, 0.1); on('growl', 56.2, -12, 1.0, 0.2); boom(56.15, -12, 0.7)
-on('sparkle', 58.02, -13, 0.9); pop(58.0, -8, 2); on('boing', 58.5, -17, 0.5)
-place(SFX['scratch'], 59.72, dur=0.6, gain_db=-7, fade_in=0.0, fade_out=0.1)       # then near silence until the idea
-pop(61.32, -7, 1); on('sparkle', 61.34, -11, 0.8)                                   # bulb
-for t in (61.8, 61.92, 62.04): on('calc', t, -9, 0.11, 0.02)
-on('kaching', 62.22, -10, 1.0, 0.1); pop(62.85, -14, 0)
-for t in (63.78, 64.02, 64.26): place(SFX['pencil'], t, src_from=0.2, dur=0.2, gain_db=-9, fade_in=0.01, fade_out=0.04)
-on('stamp', 64.55, -7, 0.3)
-on('growl', 64.95, -17, 0.5, 0.1); on('sparkle', 65.62, -11, 1.0); pop(65.6, -7, 2)
-for i in range(6): on('boing' if i % 3 == 0 else 'stamp', 66.55 + i * 0.19, -18, 0.17, 0.02)
-on('kaching', 66.97, -12, 0.9, 0.1); on('sparkle', 67.55, -14, 0.6)
-on('growl', 68.2, -13, 0.6, 0.15); boom(68.72, -9, 0.5); on('deflate', 69.2, -10, 1.0, 0.25)
-pop(70.2, -10, 1); on('boing', 70.4, -15, 0.5); pop(70.95, -6, 2); on('sparkle', 71.12, -11, 1.0)
+on('chain', 0.12, -14, 0.5); on('lock', 0.5, -4, 0.5, 0.1); boom(0.52, -13, 0.5)      # the padlock snaps shut
+on('sparkle', 1.15, -17, 0.8)
+place(SFX['pencil'], 2.15, src_from=0.5, dur=1.1, gain_db=-11, fade_in=0.02, fade_out=0.1)
+on('coins', 3.75, -14, 0.8); on('kaching', 4.42, -9, 1.2, 0.15); on('page', 4.9, -16, 0.4); on('page', 5.25, -17, 0.4)
+pop(6.22, -8, 1); on('sparkle', 6.28, -15, 0.7)
+place(SFX['ratchet'], 6.95, src_from=0.3, dur=0.85, gain_db=-15, fade_in=0.02, fade_out=0.1)
+on('gasp', 8.05, -18, 0.6, 0.1)
+place(SFX['typing'], 8.7, src_from=0.5, dur=1.2, gain_db=-14, fade_in=0.03, fade_out=0.1); place(SFX['tick'], 8.7, dur=1.2, gain_db=-13, fade_in=0.03, fade_out=0.1)
+for i in range(4): pop(8.8 + i * 0.26, -15, i)
+for i in range(5): pop(10.2 + i * 0.27, -18, i)
+place(SFX['alarm'], 11.66, dur=0.8, gain_db=-17, fade_in=0.02, fade_out=0.08); on('steam', 11.8, -13, 0.7, 0.1); place(SFX['ratchet'], 11.75, src_from=1.5, dur=0.6, gain_db=-16, fade_in=0.02, fade_out=0.06)
+pop(13.0, -7, 1); on('sparkle', 13.02, -12, 0.8)
+on('page', 13.75, -13, 0.5)
+place(SFX['scratch'], 15.12, dur=0.6, gain_db=-7, fade_in=0.0, fade_out=0.1); boom(15.62, -8, 1.0)
+on('grumble', 17.1, -14, 0.9, 0.2); on('boing', 17.45, -17, 0.5)
+for i in range(5): on('page', 18.3 + i * 0.24, -11, 0.22, 0.03); on('stamp', 18.32 + i * 0.24, -18, 0.12, 0.02)
+on('bin', 19.68, -5, 0.4); on('boing', 19.72, -12, 0.7)
+on('click', 22.0, -7, 0.25, 0.03); on('stamp', 22.34, -4, 0.3); on('buzz', 22.4, -14, 0.5, 0.05)
+place(SFX['typing'], 23.15, src_from=2.0, dur=1.4, gain_db=-14, fade_in=0.03, fade_out=0.08)
+for i in range(9): on('click', 24.57 + i * 0.05, -17, 0.05, 0.01)
+on('sparkle', 25.05, -14, 0.5); on('lock', 25.05, -12, 0.3)
+place(SFX['steps'], 25.5, src_from=0.4, dur=1.6, gain_db=-10, fade_in=0.03, fade_out=0.15)
+on('steam', 27.9, -20, 0.6, 0.1); on('boing', 28.35, -15, 0.5)
+for i, t in enumerate((29.3, 29.5, 29.72, 29.92, 30.1, 30.28)): pop(t + 0.05, -8, i); on('click', t, -18, 0.08, 0.01)
+on('sparkle', 31.05, -14, 0.8)
+on('grumble', 32.05, -8, 1.3, 0.2); on('steam', 32.4, -19, 0.8, 0.1)
+for i in range(4): on('stamp', 34.34 + i * 0.35, -10, 0.2, 0.02); on('page', 34.34 + i * 0.35, -15, 0.25, 0.04)
+for i in range(3): on('stamp', (36.38, 36.66, 37.02)[i], -5, 0.25, 0.03)
+for i in range(9): on('fall' if i == 8 else 'page', 38.08 + i * 0.075, -16, 0.2, 0.02)
+on('stamp', 39.42, -2, 0.3); boom(39.44, -9, 0.7)
+on('sparkle', 40.75, -13, 0.8)
+on('kaching', 41.75, -11, 1.0, 0.1); on('coins', 42.3, -14, 0.8); on('page', 42.7, -16, 0.4); on('coins', 43.0, -15, 0.5)
+place(SFX['alarm'], 43.62, dur=1.95, gain_db=-12, fade_in=0.02, fade_out=0.1); on('buzz', 43.75, -9, 0.7, 0.05); on('steam', 43.95, -12, 0.9, 0.1)
+boom(44.64, -5, 1.1)
+for i in range(6): on('fall', 44.8 + i * 0.13, -10 - i * 0.6, 0.45, 0.05)
+for i in range(10): pop(44.75 + i * 0.09, -13, i)
+on('gasp', 45.75, -13, 0.8, 0.1); on('boing', 46.1, -15, 0.5)
+on('sparkle', 48.02, -15, 0.7)
 
 # --- a sound on every transition (out/cuts.json comes from `node render.mjs --cuts`, so picture and sound never drift apart) ---
 for t, kind in json.load(open(os.path.join(os.path.dirname(__file__), '..', 'out', 'cuts.json'))):

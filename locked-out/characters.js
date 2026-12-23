@@ -11,37 +11,12 @@ const SH_Y = 352;                         // shoulder line
 // ---------- people ----------
 const HUB = { hair: 'side', hairCol: '#4a2f1c', stubble: true }, WIFE = { hair: 'bob', hairCol: '#b5552a', lips: true, lash: true }, BR = { hair: 'bun', hairCol: '#e0b45a', lips: true, lash: true, lipCol: '#d8305a' };
 export const CAST = { ...DUO,
-  // the narrator
-  hub:   { ...HUB, outfit: 'casual', col: '#5b8fb0', pants: '#cdb98e', blazer: '#2f4a68' },          // the final brunch
-  hubT:  { ...HUB, outfit: 'suit', col: '#20222c', tie: '#20222c', bow: true },                       // black tie
-  hubH:  { ...HUB, outfit: 'casual', col: '#e8743a', pants: '#e9dfc4', floral: ['#ffe08a', '#fff4e0', '#3aa38c'] },   // beach formal
-  hubK:  { ...HUB, outfit: 'suit', col: '#7a2f3f', tie: '#e8c86a' },                                  // cocktail
-  hubD:  { ...HUB, outfit: 'casual', col: '#2f3a36', pants: '#23262e', knit: true },                  // the den
-  hubC:  { ...HUB, outfit: 'casual', col: '#3f7a5a', pants: '#33415c', knit: true },                  // cafe
-  hubB:  { ...HUB, outfit: 'casual', col: '#c8402e', pants: '#33415c', plaid: true, apron: true },     // barbecue
-  hubR:  { ...HUB, outfit: 'suit', col: '#33456b', tie: '#d8a23a' },                                  // restaurant
-  hubO:  { hair: 'oldman', hairCol: '#e4e1da', outfit: 'casual', col: '#8a6a4a', pants: '#4a4640', knit: true, glasses: true, stache: true },
-  // the wife
-  wife:  { ...WIFE, outfit: 'dress', col: '#6fae8c', floral: ['#fff4e0', '#ffd27a', '#f08a9a'], cardi: '#f3e6cc' },
-  wifeT: { ...WIFE, outfit: 'gown', col: '#8a1f3a' }, wifeH: { ...WIFE, outfit: 'dress', col: '#2f9fb0', floral: ['#ffe08a', '#ff8f6a', '#fff'], lei: true }, wifeK: { ...WIFE, outfit: 'dress', col: '#e0a52e', sparkle: true },
-  wifeV: { ...WIFE, outfit: 'casual', col: '#f0b8c4', pants: '#f0b8c4', robe: true, curlers: true },
-  wifeC: { ...WIFE, outfit: 'casual', col: '#d9783a', pants: '#3a4a6a', knit: true }, wifeB: { ...WIFE, outfit: 'dress', col: '#e8c23a', floral: ['#fff', '#e8743a', '#fff'] }, wifeR: { ...WIFE, outfit: 'dress', col: '#2f6e5f' },
-  wifeO: { ...WIFE, hair: 'granbun', hairCol: '#d9d6d2', outfit: 'casual', col: '#6fae8c', pants: '#54465e', knit: true, glasses: true, pearls: true },
-  // the bride
-  bride: { ...BR, tiara: true, outfit: 'bride', col: '#fdfaf4', veil: true },
-  brideL:{ ...BR, tiara: true, outfit: 'bride', col: '#fdfaf4', lei: true },
-  brideB:{ ...BR, tiara: true, outfit: 'dress', col: '#fdfaf4', sparkle: true, sash: 'BRIDE', veil: true },   // brunch
-  brideG:{ ...BR, hair: 'bunmess', outfit: 'casual', col: '#e85a9a', pants: '#3a3148', band: '#7be0e0' },     // straight from the gym
-  brideF:{ ...BR, outfit: 'gown', col: '#7a3fa8', sparkle: true, fur: '#f6efe6', pearls: true },              // overdressed at a barbecue
-  brideR:{ ...BR, outfit: 'gown', col: '#c8203c', pearls: true },
-  brideO:{ ...BR, hair: 'granbun', hairCol: '#eee6da', outfit: 'casual', col: '#c86aa0', pants: '#54465e', fur: '#f6efe6', pearls: true, glasses: true },
-  groom: { hair: 'quiff', hairCol: '#2b2018', outfit: 'suit', col: '#23262e', tie: '#23262e', bow: true, flower: true },
-  groomL:{ hair: 'quiff', hairCol: '#2b2018', outfit: 'casual', col: '#f4efe2', pants: '#d8c69c', lei: true },
-  // guests
-  g1: { hair: 'long', hairCol: '#3a2418', outfit: 'dress', col: '#d8709a', lips: true, lash: true }, g2: { hair: 'curly', hairCol: '#1f1a1a', outfit: 'suit', col: '#4a6a8a', tie: '#f0c04a' },
-  g3: { hair: 'bald', outfit: 'suit', col: '#6a5a8a', tie: '#f0e0c0', glasses: true, beard: '#5a4a3a' }, g4: { hair: 'pony', hairCol: '#d9a24a', outfit: 'dress', col: '#3f8fb0', lips: true, lash: true },
-  priest: { hair: 'oldman', hairCol: '#cfcac0', outfit: 'gown', col: '#2a2a32', stole: '#e8c86a', glasses: true },
-  ghostH: { hair: 'oldman', hairCol: '#e4e1da', outfit: 'casual', col: '#8fb4d8', pants: '#8fb4d8', glasses: true, stache: true, ghost: true }, ghostB: { ...BR, hair: 'granbun', hairCol: '#eee6da', outfit: 'casual', col: '#e0a8d0', pants: '#e0a8d0', fur: '#f6efe6', pearls: true, glasses: true, ghost: true },
+  // the client: Mr Grump, who owns the donut shop
+  boss: { hair: 'bald', stache: true, stacheCol: '#5a3018', hairCol: '#5a3018', outfit: 'suit', col: '#3f7048', pants: '#33583a', tie: '#e8742e', bow: true },
+  // customers
+  c1: { hair: 'curly', hairCol: '#3a2418', outfit: 'casual', col: '#58a8c0', pants: '#3a3f5a' },
+  c2: { hair: 'long', hairCol: '#c8642e', lips: true, lash: true, outfit: 'dress', col: '#e8b23a' },
+  c3: { hair: 'cap', hairCol: '#2a1c18', outfit: 'casual', col: '#8a6ac8', pants: '#33405a' },
 };
 
 // ---------- helpers ----------
@@ -268,7 +243,7 @@ function drawFace(c, s, p) {
       else { c.beginPath(); c.moveTo(HX - 30, my - 4); c.quadraticCurveTo(HX, my + 18, HX + 30, my - 4); c.lineWidth = 7; c.strokeStyle = INK; c.stroke(); }
   }
   if (s.lips && expr !== 'laugh' && expr !== 'shock') { c.save(); c.globalAlpha = 0.5; circle(c, HX - 78, HY + 44, 16, '#f0a0a8', 0); circle(c, HX + 78, HY + 44, 16, '#f0a0a8', 0); c.restore(); }
-  if (s.stache) blob(c, [[HX - 44, my - 14], [HX, my - 28], [HX + 44, my - 14], [HX + 30, my - 4], [HX, my - 12], [HX - 30, my - 4]], s.hairCol, true, 5);
+  if (s.stache) blob(c, [[HX - 80, my - 2], [HX - 48, my - 30], [HX, my - 34], [HX + 48, my - 30], [HX + 80, my - 2], [HX + 44, my - 4], [HX, my - 14], [HX - 44, my - 4]], s.hairCol, true, 5);
   if (s.beard) { c.save(); c.beginPath(); c.arc(HX, HY, HR, 0.05 * Math.PI, 0.95 * Math.PI); c.lineTo(HX - 80, HY + 40); c.quadraticCurveTo(HX, HY + 100, HX + 80, HY + 40); c.closePath(); c.fillStyle = s.beard; c.fill(); c.lineWidth = 6; c.strokeStyle = INK; c.stroke(); c.restore(); }
   if (s.stubble) { c.save(); c.globalAlpha = 0.5; for (let i = 0; i < 46; i++) { const a = Math.PI * (0.14 + 0.72 * hash(i + 5)), r = HR * (0.76 + 0.18 * hash(i * 3 + 1)); circle(c, HX + Math.cos(a) * r, HY + Math.sin(a) * r, 2.6, '#5a4636', 0); } c.restore(); }
   if (p.capOn > 0) { const k = p.capOn; c.save(); c.translate(HX, HY - 60 - 26 * Math.max(0, 1 - k)); c.scale(k, k); c.translate(-HX, -(HY - 60)); c.beginPath(); c.moveTo(HX - HR - 6, HY - 44); c.bezierCurveTo(HX - HR, HY - HR - 70, HX + HR, HY - HR - 70, HX + HR + 6, HY - 44); c.quadraticCurveTo(HX, HY - 88, HX - HR - 6, HY - 44); c.closePath(); c.fillStyle = '#d8342c'; c.fill(); c.lineWidth = 8; c.strokeStyle = INK; c.stroke();

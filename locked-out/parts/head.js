@@ -1,4 +1,4 @@
-// "You look… COMFY!" - 2D code-drawn characters in ten small 3D worlds.
+// "Locked out" - 2D code-drawn characters in six small 3D worlds.
 // Contract for render.mjs: window.total, window.renderAt(t, n). Every frame is a pure function of t.
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
