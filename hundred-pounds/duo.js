@@ -12,6 +12,8 @@ export const DUO = {
   himShirt: { ...HIM, fit: 'plaid', col: '#c23b33', colD: '#8c2420' },
   himSuit: { ...HIM, fit: 'suit', col: '#2f4378', colD: '#1f2d55', pants: '#2f4378', tie: '#e8b030', shoe: '#2a1d18' },
   himWed: { ...HIM, fit: 'suit', col: '#2a2d3a', colD: '#191b25', pants: '#2a2d3a', tie: '#191b25', bow: true, flower: true, shoe: '#191414' },
+  himApron: { ...HIM, fit: 'hoodie', apron: 'DOUGH' },
+  himBoss: { ...HIM, fit: 'suit', col: '#23303f', colD: '#141d28', pants: '#23303f', tie: '#ff6fa8', shoe: '#2a1d18' },
   himPj: { ...HIM, fit: 'pj', col: '#8fc3e8', colD: '#6a9fca', pants: '#8fc3e8', shoe: '#e8604a' },
   her: { ...HER, fit: 'dress' },
   herKnit: { ...HER, fit: 'knit' },
@@ -20,6 +22,7 @@ export const DUO = {
   herGown: { ...HER, fit: 'dress', sparkle: true, col: '#1f7a63', colD: '#125443' },
   herSuit: { ...HER, fit: 'suit', col: '#4b2f8a', colD: '#331d63', pants: '#4b2f8a', tie: null },
   herWed: { ...HER, fit: 'bride', col: '#fbf7f0', colD: '#cfc9da', shoe: '#fbf7f0' },
+  herCoat: { ...HER, fit: 'suit', col: '#ff8a3c', colD: '#c85a18', pants: '#33305a', tie: null },
   herPj: { ...HER, fit: 'pj', col: '#f7a9c4', colD: '#d9809f', pants: '#f7a9c4', shoe: '#fff4e2' },
 };
 // ---------- helpers ----------
@@ -35,7 +38,8 @@ const A = { down: [[14, 5], [14, 5]], hips: [[48, -42], [48, -42]], hipR: [[14, 
 const L1 = 112, L2 = 104;
 function joints(side, a) { const u = a[0] * Math.PI / 180, f = a[1] * Math.PI / 180, s0 = [X + side * 74, SH + 34], e = [s0[0] + side * L1 * Math.sin(u), s0[1] + L1 * Math.cos(u)]; return [s0, e, [e[0] + side * L2 * Math.sin(f), e[1] + L2 * Math.cos(f)]]; }
 function angles(p) {   // the pose, plus the moving ones: wave, up, clap, dance
-  const t = p.t || 0, n = p.arms || 'down', a = (A[n] || ARMS[n] || A.down).map((v) => [...v]);
+  const t = p.t || 0, n = p.arms || 'down', a = (Array.isArray(n) ? n : A[n] || ARMS[n] || A.down)   // or free angles: [[upper, fore], [upper, fore]]
+    .map((v) => [...v]);
   if (n === 'wave') a[1][1] += 18 * Math.sin(t * 12); if (n === 'up') { a[0][1] += 14 * Math.sin(t * 11); a[1][1] -= 14 * Math.sin(t * 11); }
   if (n === 'clap') { const w = 12 * Math.abs(Math.sin(t * 13)); a[0][1] += w; a[1][1] += w; } if (n === 'dance') { a[1][1] += 28 * Math.sin(t * 9); a[0][1] += 18 * Math.sin(t * 9); }
   return a;
@@ -72,6 +76,7 @@ function topBody(c, s, p) {      // hoodie, knit, plaid shirt, pyjamas, suit: on
   if (f === 'hoodie') { P(c, `M ${X - 62} 560 L ${X - 44} 510 L ${X + 44} 510 L ${X + 62} 560 L ${X + 62} 606 L ${X - 62} 606 Z`, s.colD, 6);
     P(c, `M ${X - 84} ${T + 22} Q ${X} ${T - 40} ${X + 84} ${T + 22} Q ${X + 44} ${T + 66} ${X} ${T + 72} Q ${X - 44} ${T + 66} ${X - 84} ${T + 22} Z`, s.colD, 8);
     for (const d of [-1, 1]) { P(c, `M ${X + d * 24} ${T + 66} L ${X + d * 28} ${T + 126}`, null, 13); P(c, `M ${X + d * 24} ${T + 66} L ${X + d * 28} ${T + 126}`, null, 6, '#fff4e2'); } }
+  if (s.apron) { P(c, `M ${X - 50} ${T + 92} L ${X + 50} ${T + 92} L ${X + 82} ${T + 170} L ${X + 84} 742 Q ${X} 758 ${X - 84} 742 L ${X - 82} ${T + 170} Z`, '#ffe3ee', 7); for (const v of [-1, 1]) P(c, `M ${X + v * 46} ${T + 92} L ${X + v * 40} ${T + 30}`, null, 9, '#ffe3ee'); c.fillStyle = '#e0407f'; c.font = '900 42px Montserrat'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s.apron, X, T + 188); circ(c, X, T + 268, 34, '#ff7fb0', 6); circ(c, X, T + 268, 11, '#ffe3ee', 5); for (let i = 0; i < 7; i++) circ(c, X + Math.cos(i * 0.9) * 22, T + 268 + Math.sin(i * 0.9) * 22, 3.5, ['#fff', '#ffd21f', '#5ad0e8'][i % 3], 0); }
   if (f === 'knit') P(c, `M ${X - 50} ${T - 6} Q ${X} ${T + 16} ${X + 50} ${T - 6} L ${X + 46} ${T + 26} Q ${X} ${T + 50} ${X - 46} ${T + 26} Z`, s.colD, 8);
   if (f === 'plaid' || f === 'pj') { P(c, `M ${X} ${T + 40} V ${H + 4}`, null, 6); for (let i = 0; i < 4; i++) circ(c, X + 11, T + 84 + i * 56, 6, '#fff', 4); P(c, `M ${X - 34} ${T} L ${X} ${T + 46} L ${X + 34} ${T} Z`, s.skin, 7); for (const d of [-1, 1]) P(c, `M ${X + d * 34} ${T - 8} L ${X + d * 62} ${T + 6} L ${X + d * 44} ${T + 52} L ${X} ${T + 44} Z`, f === 'pj' ? '#fff' : s.col, 7); }
   if (f === 'suit') { P(c, `M ${X - 46} ${T} L ${X + 46} ${T} L ${X} ${T + 176} Z`, '#fdfaf4', 7); P(c, `M ${X} ${T + 176} V ${H + 6}`, null, 7); circ(c, X + 15, T + 224, 7, INK, 0);
@@ -184,7 +189,7 @@ function extras(c, s, p) {   // things worn on the head for a joke: sunglasses, 
 export function drawDuo(c, s, p = {}) {
   c.clearRect(0, 0, 512, 1024); const e = E[p.expr || 'neutral'] || E.neutral, bob = p.bob ? Math.sin((p.t || 0) * 6) * 5 : 0, a = angles(p), K = 0.78, front = ['cheeks', 'ears', 'eat', 'cover', 'zip'].includes(p.arms), hL = joints(-1, a[0])[2], hR = joints(1, a[1])[2], mid = [X, (hL[1] + hR[1]) / 2];
   c.save(); c.translate(256 * (1 - K), 975 - 988 * K + bob); c.scale(K, K);
-  const arms = () => { if (['card', 'bill', 'phone', 'gift'].includes(p.prop)) drawProp(c, p.prop, p.prop === 'gift' ? [X, mid[1] + 26] : mid); arm(c, s, -1, a[0], p.arms === 'guns'); arm(c, s, 1, a[1], ['idea', 'point', 'guns'].includes(p.arms)); if (p.prop && !['card', 'bill', 'phone', 'gift'].includes(p.prop)) drawProp(c, p.prop, hR); };
+  const arms = () => { if (['card', 'bill', 'phone', 'gift'].includes(p.prop)) drawProp(c, p.prop, p.prop === 'gift' ? [X, mid[1] + 26] : mid); arm(c, s, -1, a[0], p.arms === 'guns'); arm(c, s, 1, a[1], ['idea', 'point', 'guns'].includes(p.arms)); if (p.prop && !['card', 'bill', 'phone', 'gift'].includes(p.prop)) drawProp(c, p.prop, hR); if (p.propL) drawProp(c, p.propL, hL); };
   if (s.fit === 'bride') alpha(c, 0.8, () => P(c, `M ${X - 70} ${Y - 130} Q ${X - 210} 300 ${X - 190} 800 Q ${X} 850 ${X + 190} 800 Q ${X + 210} 300 ${X + 70} ${Y - 130} Z`, '#dfe9f2', 7));
   P(c, `M ${X} ${Y + 120} L ${X} ${SH + 20}`, null, 62); P(c, `M ${X} ${Y + 120} L ${X} ${SH + 20}`, null, 45, s.skinD);
   if (s.fit === 'dress' || s.fit === 'bride') dressBody(c, s, p); else { c.save(); if (s.duo === 'her') { c.translate(X, 0); c.scale(0.86, 1); c.translate(-X, 0); } topBody(c, s, p); c.restore(); }
@@ -192,3 +197,5 @@ export function drawDuo(c, s, p = {}) {
   s.duo === 'him' ? him(c, s, p, e) : her(c, s, p, e); extras(c, s, p); if (front) arms();
   c.restore();
 }
+// where a hand is in the world, seen from the character's feet: [dx, dy] in metres. side -1 = screen left
+export function duoHand(p, side) { const [hx, hy] = joints(side, angles(typeof p === 'string' || Array.isArray(p) ? { arms: p } : p)[side < 0 ? 0 : 1])[2], h = 1.55 * 1.205; return [((256 * 0.22 + 0.78 * hx) / 512 - 0.5) * h / 2, h * (1 - (975 - 988 * 0.78 + 0.78 * hy) / 1024) - 0.054]; }

@@ -1,7 +1,7 @@
 """Mix voice + music + SFX for the hundred-pounds short.  python3 tools/mix.py  ->  audio/mix_pre.wav
 Levels are relative to the voice's speech RMS. Final loudness (-14 LUFS, -1.5 dBTP) is done with ffmpeg loudnorm."""
-import json, subprocess, numpy as np, os
-SR, TOTAL = 48000, 72.4
+import glob, json, subprocess, numpy as np, os
+SR, TOTAL = 48000, 57.2
 D = os.path.join(os.path.dirname(__file__), '..', 'audio')
 
 def load(f):
@@ -53,71 +53,64 @@ def bed(x, at, end, src_from, under_db, gap_db, fade_in=0.3, fade_out=0.15):
     bus[i:i + need] += seg * gain[:, None]
 
 S = lambda n: load(f'{D}/sfx/{n}.mp3')
-SFX = {n: S(n) for n in 'pizz tension happy kaching paper growl whoosh hit coins calc amb boing gasp pops deflate sparkle page scratch murmur receipt stamp clink cart pencil'.split()}
-whoosh, hit, pops = SFX['whoosh'], SFX['hit'], SFX['pops']
+SFX = {os.path.basename(f)[:-4]: load(f) for f in glob.glob(f'{D}/sfx/*.mp3')}
+whoosh, hit, pops = SFX['whoosh'], SFX['hit'], SFX['pop']
 
-# --- music: playful / tense for the monster / playful / silence before "one detail" / happy ending ---
-bed(SFX['pizz'], 0.0, 6.9, 0.0, -18, -12, fade_in=0.01, fade_out=0.25)
-bed(SFX['tension'], 7.35, 10.0, 0.0, -17, -11, fade_in=0.03, fade_out=0.15)
-bed(SFX['pizz'], 10.0, 26.42, 8.0, -18, -12, fade_in=0.05, fade_out=0.04)          # stops dead on "right?"
-bed(SFX['tension'], 26.9, 39.3, 1.0, -18, -12, fade_in=0.15, fade_out=0.15)
-bed(SFX['pizz'], 39.4, 59.72, 0.0, -18, -12, fade_in=0.03, fade_out=0.04)         # record scratch: the party stops
-bed(SFX['happy'], 61.25, TOTAL, 0.0, -18, -9, fade_in=0.05, fade_out=0.08)
-bed(SFX['amb'], 40.95, 43.95, 5.0, -27, -22, fade_in=0.1, fade_out=0.1); bed(SFX['amb'], 45.6, 49.7, 40.0, -25, -20, fade_in=0.1, fade_out=0.2)
-bed(SFX['murmur'], 53.3, 58.0, 2.0, -23, -17, fade_in=0.1, fade_out=0.15)
+# --- music: playful at home / rain and doubt / funk when it grows / quiet for the memory / playful to the end, which runs on into the start ---
+bed(SFX['pizz'], 0.0, 15.62, 0.0, -18, -12, fade_in=0.02, fade_out=0.05)            # stops dead on "disappointing"
+bed(SFX['pizz'], 16.44, 22.0, 16.0, -18, -12, fade_in=0.04, fade_out=0.05)          # stops when he does
+bed(SFX['happy'], 22.94, 24.66, 0.0, -18, -11, fade_in=0.03, fade_out=0.06)
+bed(SFX['tension'], 24.7, 29.86, 1.0, -18, -12, fade_in=0.1, fade_out=0.3)
+bed(SFX['rain'], 24.66, 29.95, 10.0, -23, -17, fade_in=0.08, fade_out=0.2)
+bed(SFX['happy'], 29.95, 38.72, 8.0, -18, -10, fade_in=0.1, fade_out=0.05)
+bed(SFX['pizz'], 38.76, 44.06, 4.0, -18, -12, fade_in=0.03, fade_out=0.2)
+bed(SFX['tension'], 44.9, 47.5, 3.0, -21, -15, fade_in=0.3, fade_out=0.3)
+bed(SFX['pizz'], 47.56, 50.06, 20.0, -18, -12, fade_in=0.03, fade_out=0.03)         # holds its breath for the weight
+bed(SFX['pizz'], 50.8, TOTAL, 24.0, -18, -11, fade_in=0.05, fade_out=0.02)
+bed(SFX['murmur'], 31.1, 32.4, 5.0, -24, -18, fade_in=0.2, fade_out=0.1); bed(SFX['murmur'], 33.3, 34.6, 20.0, -21, -15, fade_in=0.05, fade_out=0.2)
 
 # --- action sounds (time = when the sound hits) ---
 def onset(x):      # seconds to the loudest 10 ms
     m = np.abs(x).mean(1); k = len(m) // 480 * 480; return float(np.argmax((m[:k].reshape(-1, 480) ** 2).mean(1))) * 0.01
 HP, WP = min(onset(hit), 0.6), onset(whoosh)
-def pop(t, g=-12, which=0): place(pops, t, src_from=[0.0, 0.3, 0.5, 0.66][which % 4], dur=0.14, gain_db=g, fade_in=0.0, fade_out=0.04)
+def pop(t, g=-12): place(pops, t, gain_db=g, fade_in=0.0, fade_out=0.04)
 def boom(t, g, d=1.2): place(hit, t - HP, src_from=0.0, dur=d + HP, gain_db=g, fade_in=0.0, fade_out=d * 0.5)
 def on(n, t, g, d, lead=0.06):   # the loudest moment of sound n lands on t
     x = SFX[n]; o = onset(x); l = min(lead, o, t); place(x, t - l, src_from=o - l, dur=d + l, gain_db=g, fade_in=min(0.02, l / 2 + 0.001), fade_out=d * 0.5)
-on('paper', 0.15, -18, 0.5); on('kaching', 1.02, -9, 1.2, 0.2)                    # $100,000 a year
-pop(2.75, -14, 1); on('page', 3.45, -13, 0.3); on('paper', 4.2, -12, 0.5)         # bills up, papers apart
-on('page', 5.0, -13, 0.3); on('gasp', 5.75, -13, 0.6, 0.15); on('gasp', 6.35, -14, 0.7, 0.1)
-boom(7.5, -6, 1.0); on('growl', 7.62, -10, 1.6, 0.3); on('paper', 7.9, -13, 0.9); boom(9.22, -8, 0.8)   # the debt monster, $81,000
-on('sparkle', 10.05, -17, 0.8); pop(11.4, -12, 0); pop(11.55, -12, 2)
-boom(13.15, -10, 0.6); on('stamp', 13.12, -8, 0.3); pop(14.0, -13, 1)               # wall between the accounts
-for i in range(7): on('clink' if i % 3 == 0 else 'page', 15.25 + i * 0.18, -17, 0.18, 0.02)
-for i in range(6): on('page', 16.6 + i * 0.2, -14, 0.18, 0.03)                       # cards rain
-boom(16.75, -12, 0.7); on('page', 18.1, -14, 0.3); on('boing', 19.5, -15, 0.5)
-place(SFX['pencil'], 19.95, dur=1.2, gain_db=-11, fade_in=0.02, fade_out=0.1)
-on('cart', 21.6, -18, 0.4); on('stamp', 21.95, -9, 0.3)                             # cash lands
-for t in (22.86, 23.2, 23.48, 23.76): on('calc', t, -9, 0.14, 0.02)
-on('kaching', 24.75, -8, 1.2, 0.15); on('sparkle', 25.35, -15, 0.7)
-on('boing', 26.3, -11, 0.7)                                                         # shades slip, music has stopped
-for i in range(4): on('paper', 28.75 + i * 0.2, -17, 0.2, 0.03)
-boom(29.72, -5, 1.0); on('growl', 29.9, -8, 1.1, 0.25); on('paper', 29.85, -13, 0.7)
-for i, t in enumerate((31.62, 32.48, 33.2, 34.06)): pop(t, -7, i); boom(t + 0.02, -17, 0.5)
-for t in (35.35, 35.95): on('growl', t, -14, 0.3, 0.06); on('stamp', t, -13, 0.2); on('clink', t + 0.02, -18, 0.3)
-on('growl', 36.75, -14, 0.9, 0.2); boom(36.98, -9, 0.7); on('coins', 37.25, -13, 0.9)
-on('page', 38.4, -14, 0.3); on('gasp', 39.05, -15, 0.5, 0.1)
-place(SFX['receipt'], 39.6, dur=1.15, gain_db=-12, fade_in=0.02, fade_out=0.12)
-on('cart', 41.05, -15, 0.9)
-for i in range(9): pop(41.1 + i * 0.1, -16, i)
-on('kaching', 41.68, -10, 1.0, 0.1); on('cart', 42.85, -15, 0.8)
-for i in range(9): on('stamp', 44.2 + i * 0.14, -16, 0.12, 0.02)
-for i in range(7): on('clink', 45.7 + i * 0.12, -15, 0.25, 0.02)
-on('kaching', 46.62, -9, 1.0, 0.1); on('boing', 47.45, -15, 0.5)
-for i in range(20): on('pencil', 48.4 + i * 0.055, -17, 0.045, 0.01)
-for t in (50.2, 50.5, 50.8, 51.05): on('coins', t, -13, 0.3, 0.02)
-on('growl', 51.5, -13, 0.8, 0.15); on('coins', 52.55, -11, 0.8); on('paper', 52.6, -16, 0.6)
-for i, t in enumerate((53.7, 54.0, 55.1, 57.3)): pop(t, -8, i)
-on('gasp', 53.6, -16, 0.6, 0.1); on('growl', 56.2, -12, 1.0, 0.2); boom(56.15, -12, 0.7)
-on('sparkle', 58.02, -13, 0.9); pop(58.0, -8, 2); on('boing', 58.5, -17, 0.5)
-place(SFX['scratch'], 59.72, dur=0.6, gain_db=-7, fade_in=0.0, fade_out=0.1)       # then near silence until the idea
-pop(61.32, -7, 1); on('sparkle', 61.34, -11, 0.8)                                   # bulb
-for t in (61.8, 61.92, 62.04): on('calc', t, -9, 0.11, 0.02)
-on('kaching', 62.22, -10, 1.0, 0.1); pop(62.85, -14, 0)
-for t in (63.78, 64.02, 64.26): place(SFX['pencil'], t, src_from=0.2, dur=0.2, gain_db=-9, fade_in=0.01, fade_out=0.04)
-on('stamp', 64.55, -7, 0.3)
-on('growl', 64.95, -17, 0.5, 0.1); on('sparkle', 65.62, -11, 1.0); pop(65.6, -7, 2)
-for i in range(6): on('boing' if i % 3 == 0 else 'stamp', 66.55 + i * 0.19, -18, 0.17, 0.02)
-on('kaching', 66.97, -12, 0.9, 0.1); on('sparkle', 67.55, -14, 0.6)
-on('growl', 68.2, -13, 0.6, 0.15); boom(68.72, -9, 0.5); on('deflate', 69.2, -10, 1.0, 0.25)
-pop(70.2, -10, 1); on('boing', 70.4, -15, 0.5); pop(70.95, -6, 2); on('sparkle', 71.12, -11, 1.0)
+on('snatch', 0.52, -6, 0.35); pop(1.68, -8); on('coin', 1.74, -13, 0.8)                     # she takes the note back, JUST £100
+boom(3.5, -10, 0.9); on('sparkle', 3.9, -15, 0.8)
+for t in (4.78, 4.86, 4.96, 5.04): on('boing', t, -18, 0.25)
+for t in (5.74, 5.94, 6.16): on('slice', t, -8, 0.3)
+for i in range(4): on('hammer', 6.72 + (i + 0.5) * 0.4363, -11, 0.2, 0.02)
+pop(9.38, -10); boom(9.44, -13, 0.7); pop(9.66, -10); on('buzz', 10.1, -11, 0.35)              # the pile of cash he did not ask for
+on('page', 11.95, -13, 0.3); pop(13.08, -12); on('snatch', 14.0, -18, 0.3)
+on('deflate', 15.7, -9, 1.1, 0.25)
+place(SFX['laugh'], 16.5, dur=1.25, gain_db=-11, fade_in=0.03, fade_out=0.2); pop(16.74, -10)
+pop(18.3, -8); boom(18.32, -14, 0.6)
+on('boing', 19.5, -13, 0.6)                                                                  # glasses slide
+place(SFX['tick'], 20.25, dur=1.2, gain_db=-10, fade_in=0.02, fade_out=0.1); pop(20.54, -9)
+place(SFX['laugh'], 21.5, src_from=0.9, dur=0.6, gain_db=-18, fade_in=0.05, fade_out=0.2)
+for i in range(4): on('snatch', 23.0 + i * 0.27, -15, 0.2, 0.03); on('hammer', 23.16 + i * 0.27, -9, 0.22, 0.02)
+pop(24.14, -8); on('sparkle', 24.2, -11, 0.45)
+on('bell', 25.96, -15, 0.7); on('coin', 26.0, -9, 0.7)
+on('creak', 27.1, -14, 0.5, 0.05); boom(27.6, -8, 0.7); on('thunder', 27.55, -10, 1.9, 0.1)
+for i in range(4): on('hammer', 28.28 + i * 0.4363 + 0.218, -9, 0.2, 0.02)
+for i in range(4): on('page', 30.05 + i * 0.16, -11, 0.15, 0.02)
+on('bell', 31.1, -13, 0.8); pop(31.4, -14)
+on('snatch', 32.68, -13, 0.2); pop(32.76, -6); boom(32.78, -9, 0.8); on('sparkle', 32.85, -13, 0.5)
+place(SFX['cheer'], 33.35, dur=1.2, gain_db=-15, fade_in=0.05, fade_out=0.3)
+boom(34.8, -6, 1.0); pop(34.78, -7); on('sparkle', 34.9, -12, 0.7)
+pop(35.94, -7); on('kaching', 36.0, -7, 1.3, 0.1); place(SFX['cheer'], 36.7, dur=0.85, gain_db=-14, fade_in=0.05, fade_out=0.3); on('hit', 36.84, -18, 0.2)
+for t in (37.7, 38.0, 38.3, 38.56): on('ding', t, -8, 0.28, 0.02)
+on('tape', 39.45, -14, 0.3); pop(39.54, -7)                                                 # the smiles drop
+pop(40.79, -8); pop(41.34, -8); on('coin', 42.35, -14, 0.5); pop(42.89, -8); pop(43.44, -8)
+place(SFX['laugh'], 45.1, dur=1.1, gain_db=-20, fade_in=0.1, fade_out=0.3); on('coin', 46.95, -8, 0.7)
+for t in (47.64, 48.04, 48.44): on('hammer', t, -9, 0.22, 0.02)
+on('weight', 50.32, -3, 1.0, 0.03); boom(50.32, -5, 0.6)
+on('page', 52.0, -14, 0.25)
+for t in (52.14, 52.4, 52.64): pop(t, -9)
+for i in range(3): on('tape', 53.1 + i * 0.09, -11, 0.1, 0.02)
+on('slice', 54.66, -8, 0.4); pop(54.64, -8); on('ding', 56.35, -12, 0.5)
 
 # --- a sound on every transition (out/cuts.json comes from `node render.mjs --cuts`, so picture and sound never drift apart) ---
 for t, kind in json.load(open(os.path.join(os.path.dirname(__file__), '..', 'out', 'cuts.json'))):

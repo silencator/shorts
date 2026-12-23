@@ -1,4 +1,4 @@
-// "You look… COMFY!" - 2D code-drawn characters in ten small 3D worlds.
+// "£100" - the family that refused to invest: 2D code-drawn characters in six small 3D worlds.
 // Contract for render.mjs: window.total, window.renderAt(t, n). Every frame is a pure function of t.
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
@@ -7,6 +7,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { W, H, clamp, lerp, seg, smooth, easeInOut, easeOut, spring, backOut, halton, hash } from './lib.js';
 import { drawChar, CAST, CW, CH } from './characters.js';
+import { duoHand } from './duo.js';
 
 // fonts for captions
 // caption font: ?font=montserrat | luckiest | bangers | bebas | anton  (render.mjs --font=...)
