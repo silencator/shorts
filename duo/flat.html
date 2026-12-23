@@ -1,0 +1,5 @@
+<body style="margin:0;background:#cfd8d6"><canvas id=c width=1560 height=2050></canvas><script type=module>
+import {DUO,drawDuo} from './duo.js';const g=c.getContext('2d');g.fillStyle='#cfd8d6';g.fillRect(0,0,1560,2050);
+const o=document.createElement('canvas');o.width=512;o.height=1024;const x=o.getContext('2d');
+const S={him:[['smug','idea'],['shock','cheeks'],['angry','fists']],her:[['judge','hipR'],['happy','up'],['angry','cross']]};
+let r=0;for(const id of ['him','her']){S[id].forEach(([expr,arms],i)=>{drawDuo(x,DUO[id],{expr,arms,gaze:id=='him'?.3:-.3});g.drawImage(o,i*520,r*1024)});r++}window.ok=1</script>
