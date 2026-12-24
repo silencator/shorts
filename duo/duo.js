@@ -22,6 +22,7 @@ export const DUO = {
   herWed: { ...HER, fit: 'bride', col: '#fbf7f0', colD: '#cfc9da', shoe: '#fbf7f0' },
   herPj: { ...HER, fit: 'pj', col: '#f7a9c4', colD: '#d9809f', pants: '#f7a9c4', shoe: '#fff4e2' },
 };
+const LAP = ['card', 'bill', 'phone', 'gift', 'cat'];      // held against the chest: the arms are drawn over it
 // ---------- helpers ----------
 const path = (c, d) => new Path2D(d);
 const fs = (c, p, fill, lw = LW, st = INK) => { if (fill) { c.fillStyle = fill; c.fill(p); } if (lw) { c.lineWidth = lw; c.strokeStyle = st; c.lineJoin = c.lineCap = 'round'; c.stroke(p); } };
@@ -31,7 +32,7 @@ const ell = (c, x, y, a, b, fill, lw = LW) => { const p = new Path2D(); p.ellips
 const clip = (c, d, fn) => { c.save(); c.clip(new Path2D(d)); fn(); c.restore(); };
 const alpha = (c, a, fn) => { c.save(); c.globalAlpha = a; fn(); c.restore(); };
 // ---------- limbs: thicker than sticks, flat, with a sleeve and a simple hand ----------
-const A = { down: [[14, 5], [14, 5]], hips: [[48, -42], [48, -42]], hipR: [[14, 5], [50, -44]], up: [[122, 166], [122, 166]], wave: [[14, 5], [82, 160]], point: [[14, 5], [48, 84]], cheeks: [[80, 205], [80, 205]], idea: [[46, -42], [72, 172]], cross: [[24, -84], [24, -84]], ears: [[84, 200], [84, 200]], shrug: [[36, 118], [36, 118]], fists: [[30, 8], [30, 8]] };
+const A = { down: [[14, 5], [14, 5]], hips: [[48, -42], [48, -42]], hipR: [[14, 5], [50, -44]], up: [[122, 166], [122, 166]], wave: [[14, 5], [82, 160]], point: [[14, 5], [48, 84]], cheeks: [[80, 205], [80, 205]], idea: [[46, -42], [72, 172]], cross: [[24, -84], [24, -84]], ears: [[84, 200], [84, 200]], shrug: [[36, 118], [36, 118]], fists: [[30, 8], [30, 8]], carry: [[20, -42], [20, -42]] };
 const L1 = 112, L2 = 104;
 function joints(side, a) { const u = a[0] * Math.PI / 180, f = a[1] * Math.PI / 180, s0 = [X + side * 74, SH + 34], e = [s0[0] + side * L1 * Math.sin(u), s0[1] + L1 * Math.cos(u)]; return [s0, e, [e[0] + side * L2 * Math.sin(f), e[1] + L2 * Math.cos(f)]]; }
 function angles(p) {   // the pose, plus the moving ones: wave, up, clap, dance
@@ -184,7 +185,7 @@ function extras(c, s, p) {   // things worn on the head for a joke: sunglasses, 
 export function drawDuo(c, s, p = {}) {
   c.clearRect(0, 0, 512, 1024); const e = E[p.expr || 'neutral'] || E.neutral, bob = p.bob ? Math.sin((p.t || 0) * 6) * 5 : 0, a = angles(p), K = 0.78, front = ['cheeks', 'ears', 'eat', 'cover', 'zip'].includes(p.arms), hL = joints(-1, a[0])[2], hR = joints(1, a[1])[2], mid = [X, (hL[1] + hR[1]) / 2];
   c.save(); c.translate(256 * (1 - K), 975 - 988 * K + bob); c.scale(K, K);
-  const arms = () => { if (['card', 'bill', 'phone', 'gift'].includes(p.prop)) drawProp(c, p.prop, p.prop === 'gift' ? [X, mid[1] + 26] : mid); arm(c, s, -1, a[0], p.arms === 'guns'); arm(c, s, 1, a[1], ['idea', 'point', 'guns'].includes(p.arms)); if (p.prop && !['card', 'bill', 'phone', 'gift'].includes(p.prop)) drawProp(c, p.prop, hR); };
+  const arms = () => { if (LAP.includes(p.prop)) drawProp(c, p.prop, p.prop === 'gift' ? [X, mid[1] + 26] : mid, p); arm(c, s, -1, a[0], p.arms === 'guns'); arm(c, s, 1, a[1], ['idea', 'point', 'guns'].includes(p.arms)); if (p.prop && !LAP.includes(p.prop)) drawProp(c, p.prop, hR); };
   if (s.fit === 'bride') alpha(c, 0.8, () => P(c, `M ${X - 70} ${Y - 130} Q ${X - 210} 300 ${X - 190} 800 Q ${X} 850 ${X + 190} 800 Q ${X + 210} 300 ${X + 70} ${Y - 130} Z`, '#dfe9f2', 7));
   P(c, `M ${X} ${Y + 120} L ${X} ${SH + 20}`, null, 62); P(c, `M ${X} ${Y + 120} L ${X} ${SH + 20}`, null, 45, s.skinD);
   if (s.fit === 'dress' || s.fit === 'bride') dressBody(c, s, p); else { c.save(); if (s.duo === 'her') { c.translate(X, 0); c.scale(0.86, 1); c.translate(-X, 0); } topBody(c, s, p); c.restore(); }
